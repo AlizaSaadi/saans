@@ -1,0 +1,6 @@
+# Use Linux line endings (LF) everywhere, so files are identical on Windows and on GitHub's Linux runners.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.parquet binary
+*.tif binary

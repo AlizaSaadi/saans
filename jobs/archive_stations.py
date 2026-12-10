@@ -1,0 +1,114 @@
+"""Save every new Punjab EPA station reading, so the station history builds up hour by hour.
+
+The dashboard (https://aqi.punjab.gov.pk/) only shows the latest reading for each station.
+Run this twice an hour (GitHub Actions does: .github/workflows/stations.yml). Each run
+writes ONE new file holding only the readings it has not seen before:
+
+    <out>/stations/YYYY/MM/DD/HHMM.csv      (date and time of the fetch, UTC)
+
+Files are never rewritten, so the git history stays small. A reading is "seen" if the
+same station and timestamp is already in any file from the last LOOKBACK_DAYS days.
+
+Values are saved exactly as the page gives them (text such as "Under Calibration" is
+kept), plus the fetch time. The 5-day weather forecast attached to each record is
+dropped: it is not a measurement.
+
+Exit code 1 (so GitHub emails the owner) when the page can't be read, or when even the
+newest reading is older than STALE_HOURS.
+
+Usage:
+    python jobs/archive_stations.py --out archive
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "space"))
+import epa  # noqa: E402
+
+COLUMNS = ["station_id", "station_name", "district", "city", "latitude", "longitude", "timestamp",
+           "aqi", "aqi_category", "major_pollutant", "pm25", "pm10", "no2", "so2", "co", "o3",
+           "temperature", "humidity", "wind_speed", "wind_direction", "pollutant_flags", "qa_removed",
+           "fetched_utc"]
+LOOKBACK_DAYS = 7
+STALE_HOURS = 3
+
+
+def cell(v) -> str:
+    """CSV text for one value: lists and dicts as JSON, None as empty."""
+    if v is None:
+        return ""
+    if isinstance(v, (list, dict)):
+        return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+    return str(v)
+
+
+def seen_keys(root: Path, now: datetime) -> set[tuple[str, str]]:
+    keys = set()
+    for d in range(LOOKBACK_DAYS + 1):
+        day = root / (now - timedelta(days=d)).strftime("%Y/%m/%d")
+        for f in sorted(day.glob("*.csv")):
+            with open(f, newline="", encoding="utf-8") as fh:
+                keys.update((r["station_id"], r["timestamp"]) for r in csv.DictReader(fh))
+    return keys
+
+
+def parse_time(ts: str) -> datetime | None:
+    try:
+        return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return None
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--out", type=Path, required=True, help="folder that holds the archive (the archive branch)")
+    args = ap.parse_args()
+
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    try:
+        records = epa.raw_records(epa.fetch_page(timeout=40))
+    except Exception as e:  # network error, HTTP error, blocked
+        print(f"ERROR: could not read the dashboard: {e}")
+        return 1
+    if not records:
+        print("ERROR: no station records found; the dashboard layout may have changed.")
+        return 1
+
+    root = args.out / "stations"
+    seen = seen_keys(root, now)
+    new: dict[tuple[str, str], dict] = {}
+    for r in records:
+        key = (cell(r.get("station_id")), cell(r.get("timestamp")))
+        if key not in seen and key not in new:
+            row = {c: cell(r.get(c)) for c in COLUMNS}
+            row["fetched_utc"] = now.isoformat()
+            new[key] = row
+
+    stations = {r.get("station_id") for r in records}
+    if new:
+        path = root / now.strftime("%Y/%m/%d/%H%M.csv")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=COLUMNS)
+            w.writeheader()
+            w.writerows(sorted(new.values(), key=lambda r: (int(r["station_id"]), r["timestamp"])))
+        print(f"{len(stations)} stations on the page; saved {len(new)} new readings to {path.relative_to(args.out)}")
+    else:
+        print(f"{len(stations)} stations on the page; nothing new since the last run")
+
+    newest = max((t for t in (parse_time(r.get("timestamp")) for r in records) if t), default=None)
+    if newest is None or now - newest > timedelta(hours=STALE_HOURS):
+        print(f"ERROR: the feed looks stale: newest reading is {newest}")
+        return 1
+    print(f"Newest reading: {newest.isoformat()}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

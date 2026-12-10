@@ -1,0 +1,17 @@
+# Downloaded and generated data: rebuilt by the scripts, too large for git.
+# Leading "/" = only the top-level folders (space/static/data/ must stay: the site's fallback snapshot).
+/data/
+/outputs/
+# A local run of the station archiver (the real archive lives on the station-archive branch)
+/archive/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets and local settings: never commit
+.env
+*.env
+.claude/

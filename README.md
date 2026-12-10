@@ -1,0 +1,50 @@
+# Saans (سانس): Lahore street-level air
+
+Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street map. It estimates exposure at every school, shows live Punjab EPA station readings, and will send opt-in morning air briefs to schools.
+
+> Independent project. Not an official air-quality advisory.
+
+## Docs
+- [Project log](docs/PROJECT_LOG.md): the whole story in plain English — what we're doing, why, every problem we hit and how we fixed it
+- [Build and delivery plan](docs/PLAN.md): phases, CI/CD pipelines, quality gates, deployment
+- [Data sources](docs/DATA_SOURCES.md): where every dataset comes from, how to get it, and how to credit it
+
+## What's here
+| Path | What it is |
+|---|---|
+| [`space/`](space/) | Hugging Face Space (Docker): FastAPI server, live station API, WebGL front end |
+| [`scripts/`](scripts/) | Data steps: satellite and land data (Earth Engine), roads (OpenStreetMap), schools, preview maps |
+| [`docs/`](docs/) | Log, plan and data documentation |
+| `data/`, `outputs/` | Built data and preview images (not in git; rebuild with the scripts) |
+
+## Run the Space locally
+
+```bash
+pip install -r space/requirements.txt
+python -m uvicorn app:app --app-dir space --port 7860
+```
+
+Then open http://localhost:7860.
+
+## Rebuild the data
+
+You need a Google Earth Engine project registered for non-commercial use, and two downloads done by hand:
+the Geofabrik Pakistan extract (`data/osm/pakistan-*.osm.pbf` and `pakistan.poly`) and Data Darbar's
+`schools_pk.parquet` (`data/darbar/`). See [DATA_SOURCES.md](docs/DATA_SOURCES.md) for the links.
+
+```bash
+pip install earthengine-api rasterio osmium pyproj pyarrow scipy numpy matplotlib
+earthengine authenticate
+export EE_PROJECT=your-project-id     # PowerShell: $env:EE_PROJECT = "your-project-id"
+
+python scripts/ee_check.py            # quick check: is Earth Engine working? draws a winter NO2 map
+python scripts/ee_inputs.py           # ~7 minutes: satellite NO2 + 15 predictors -> data/ee/
+python scripts/osm_inputs.py          # ~2 minutes: roads + OSM schools -> data/osm/
+python scripts/schools.py             # under a minute: one school list from 3 sources -> data/schools/
+python scripts/preview_inputs.py      # preview maps -> outputs/
+python scripts/preview_osm.py
+```
+
+## Data credits
+
+Punjab EPA (station readings) · Copernicus Sentinel-5P and Sentinel-2 · Copernicus Climate Change Service (ERA5-Land) · ESA WorldCover · European Commission JRC (GHSL) · Earth Observation Group, Colorado School of Mines (VIIRS) · NASA (NASADEM) · © OpenStreetMap contributors · Overture Maps Foundation · Hiba Sameen / Data Darbar and AEPAM (government schools) · © CARTO. Full credit lines are in [DATA_SOURCES.md](docs/DATA_SOURCES.md#5-credits-we-must-show) and on the site.
