@@ -1,9 +1,9 @@
 """Save every new Punjab EPA station reading, so the station history builds up hour by hour.
 
 The dashboard (https://aqi.punjab.gov.pk/) only shows the latest reading for each station.
-Run this twice an hour. On this project it runs on the owner's PC (jobs/pc_archive.py),
-because the EPA site refuses GitHub's servers. Each run writes ONE new file holding only
-the readings it has not seen before:
+Run this twice an hour. On this project it runs on the owner's phone or PC
+(jobs/run_archiver.py), because the EPA site refuses GitHub's servers. Each run writes ONE
+new file holding only the readings it has not seen before:
 
     <out>/stations/YYYY/MM/DD/HHMM.csv      (date and time of the fetch, UTC)
 

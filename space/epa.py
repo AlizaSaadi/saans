@@ -7,12 +7,12 @@ records. Concentrations are in µg/m³ (CO in mg/m³). Timestamps are UTC.
 """
 from __future__ import annotations
 
+import gzip
 import html
 import json
 import re
+import urllib.request
 from datetime import datetime, timezone
-
-import requests
 
 URL = "https://aqi.punjab.gov.pk/"
 USER_AGENT = "SaansAirMap/0.1 (independent air-quality research map; hourly fetch)"
@@ -75,9 +75,17 @@ def raw_records(page: str) -> list[dict]:
 
 
 def fetch_page(timeout: float = 20.0) -> str:
-    resp = requests.get(URL, headers={"User-Agent": USER_AGENT}, timeout=timeout)
-    resp.raise_for_status()
-    return resp.text
+    """The dashboard's HTML. Standard library only, so it runs anywhere Python does (even a phone).
+
+    Asks for gzip: about 190 KB on the wire instead of 1.6 MB. Raises on HTTP errors (403, 500...).
+    """
+    req = urllib.request.Request(URL, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        body = resp.read()
+        if resp.headers.get("Content-Encoding", "").lower() == "gzip":
+            body = gzip.decompress(body)
+        charset = resp.headers.get_content_charset() or "utf-8"
+    return body.decode(charset, errors="replace")
 
 
 def parse(page: str) -> list[dict]:

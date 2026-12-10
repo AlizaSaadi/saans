@@ -1,7 +1,7 @@
 import { Smog } from './smog.js';
 
 const STYLE_URL = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
-// Station readings: the PC job (jobs/pc_archive.py) rewrites this file whenever new readings
+// Station readings: the archiver job (jobs/run_archiver.py) rewrites this file whenever new readings
 // arrive. Static file, so the site needs no server. GitHub caches it for up to 5 minutes.
 const STATIONS_URL = 'https://raw.githubusercontent.com/AlizaSaadi/saans/station-archive/latest.json';
 const FRESH_HOURS = 3; // newer than this counts as "Live"

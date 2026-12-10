@@ -22,7 +22,7 @@ For the story of how each source was found, and what went wrong along the way, s
 - Dashboard: https://aqi.punjab.gov.pk/ (all of Punjab) and https://aqi.punjab.gov.pk/lahore
 - The network: **71 stations in 40 districts**, **69 of them report hourly NO2**, 10 in Lahore.
 - **Access:** no API and no download. The station records are JSON embedded in the page HTML (a Livewire payload with keys `station_id`, `station_name`, `district`, `latitude`, `longitude`, `no2`, `timestamp`, ...). Request the page once an hour and parse it. robots.txt allows crawling.
-- **No public history.** The page only shows the last 7 days of city-level AQI. So we save every reading ourselves, from 10 December 2026: the [`station-archive`](https://github.com/AlizaSaadi/saans/tree/station-archive) branch, filled twice an hour by `jobs/pc_archive.py` on the owner's PC.
+- **No public history.** The page only shows the last 7 days of city-level AQI. So we save every reading ourselves, from 10 December 2026: the [`station-archive`](https://github.com/AlizaSaadi/saans/tree/station-archive) branch, filled twice an hour by `jobs/run_archiver.py` on the owner's phone or PC.
 - **The site refuses GitHub's servers** (HTTP 403), but answers ordinary connections, including one server outside Pakistan that we tested. That's why the archive is fetched from the owner's PC.
 - **Units:** µg/m³ (the page legend says μg/m³) **(verify the NO2 unit specifically)**.
 - **Timestamps:** UTC in the feed (`2026-12-08T12:00:00Z` = 17:00 PKT).

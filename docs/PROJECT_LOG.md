@@ -95,7 +95,8 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - Tried Hugging Face instead. It now charges for app Spaces (problem 27).
 - Gave the project its own Python environment (`.venv`) and kept every login separate from the rest of the PC (problems 28–30).
 - **Chose the free setup:**
-  - **This PC fetches the readings.** A Windows scheduled task, "Saans station archiver", runs `jobs/pc_archive.py` at :17 and :47 past every hour and pushes new readings to GitHub. The first readings were saved at 22:16 PKT.
+  - **This PC fetches the readings.** A Windows scheduled task, "Saans station archiver", runs `jobs/run_archiver.py` at :17 and :47 past every hour and pushes new readings to GitHub. The first readings were saved at 22:16 PKT.
+  - **Moving to a phone.** So the archive doesn't depend on the PC, the job moves to an Android phone (a Xiaomi Redmi) running Termux. `jobs/phone_setup.sh` sets it up in one typed line. The page reader now needs only Python's built-in tools, so the phone has nothing extra to install. The PC keeps running until the phone is confirmed working; only one device should run the job at a time.
   - **GitHub checks every day at 15:45 PKT** that readings are still arriving, and emails if not (`.github/workflows/archive-check.yml`).
   - **The website became a static site.** It reads the readings from the archive's `latest.json`, so it needs no server. Tested locally: it shows "Live · 22:00 PKT".
   - **The website went live on GitHub Pages:** [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/). It republishes by itself whenever the website files change (`.github/workflows/pages.yml`). Checked in a browser: live readings, no errors.
@@ -287,7 +288,8 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/preview_inputs.py`, `preview_osm.py` | Draw preview maps → `outputs/`. |
 | `space/` | The website: server (`app.py`), station reader (`epa.py`), and the front end (`static/`). |
 | `jobs/archive_stations.py` | The station archiver: saves every new station reading to `stations/YYYY/MM/DD/HHMM.csv`, and the current readings to `latest.json`. |
-| `jobs/pc_archive.py` | Runs the archiver on this PC and pushes the readings to GitHub. Logs to `logs/pc_archive.log`. |
+| `jobs/run_archiver.py` | Runs the archiver on the phone or this PC and pushes the readings to GitHub. Logs to `logs/archiver.log`. |
+| `jobs/phone_setup.sh` | One-time setup on an Android phone (Termux): code, archive, upload key, twice-hourly schedule. |
 | `jobs/check_archive.py` + `.github/workflows/archive-check.yml` | The daily check: fails (and GitHub emails) if no new reading for 3 hours. |
 | `.github/workflows/pages.yml` | Publishes the website to GitHub Pages whenever `space/static/` changes. |
 | `archive/` | This PC's copy of the `station-archive` branch. Not part of the main code. |
@@ -297,11 +299,11 @@ These are early numbers from the inputs, before the model is built.
 
 Every data folder has a `manifest.json` that records when it was made, from what, and under which licence.
 
-**The PC job, in practice:**
-- **Is it working?** Look at the end of `logs/pc_archive.log`, or at the latest commits on the [`station-archive`](https://github.com/AlizaSaadi/saans/commits/station-archive) branch.
-- **Pause it:** open Task Scheduler, find "Saans station archiver", and choose Disable. Choose Enable to start it again.
-- **Remove it:** in Task Scheduler, choose Delete. Nothing else on the PC depends on it.
-- It runs only while you're signed in to Windows, and it stores no password.
+**The archiver job, in practice:**
+- **Is it working?** Look at the latest commits on the [`station-archive`](https://github.com/AlizaSaadi/saans/commits/station-archive) branch. Each commit message ends with the device that saved it, "(phone)" or "(PC)". The device's own log is `logs/archiver.log`.
+- **On the PC:** the Task Scheduler task "Saans station archiver". Disable it to pause, Delete it to remove. It runs only while you're signed in to Windows, and it stores no password.
+- **On the phone:** Termux must stay allowed to run in the background. After a restart, open Termux once (or install the Termux:Boot app). To stop it, type `crontab -r` in Termux, and remove the "saans phone" deploy key on GitHub.
+- **Data use:** about 190 KB per check, so about 9 MB a day (280 MB a month).
 
 How to rebuild everything is in the main [README](../README.md).
 

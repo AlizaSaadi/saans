@@ -19,7 +19,7 @@
 >
 > **What we do instead (all free):**
 > ```
->  owner's PC (Task Scheduler, :17 and :47) ── jobs/pc_archive.py
+>  owner's phone (Termux cron) or PC (Task Scheduler), :17 and :47 ── jobs/run_archiver.py
 >      │ push
 >      ▼
 >  GitHub branch station-archive: stations/YYYY/MM/DD/HHMM.csv + latest.json
@@ -29,7 +29,7 @@
 >  fails → GitHub emails the owner        static website on GitHub Pages
 >                                         (space/static, published by pages.yml)
 > ```
-> - Station readings: fetched by the owner's PC (`jobs/pc_archive.py`), not GitHub Actions. Stored on the `station-archive` branch, not a Hugging Face dataset.
+> - Station readings: fetched by the owner's Android phone (set up by `jobs/phone_setup.sh`) or PC, with `jobs/run_archiver.py`, not by GitHub Actions. Stored on the `station-archive` branch, not a Hugging Face dataset.
 > - Watchdog: `.github/workflows/archive-check.yml` checks daily at 15:45 PKT that readings are under 3 h old.
 > - Website: static files only, on **GitHub Pages**, published by `.github/workflows/pages.yml`.
 > - Not possible for now: server features (`/api/live`, alert sign-ups). `space/app.py` and the `Dockerfile` stay for local use, or for a paid Space later.

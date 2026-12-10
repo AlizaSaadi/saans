@@ -1,10 +1,10 @@
 """Daily check that station readings are still arriving.
 
 GitHub Actions runs this once a day (.github/workflows/archive-check.yml). It reads
-latest.json from the station-archive branch, which the PC job rewrites whenever new
-readings arrive. If the newest saved reading is older than MAX_AGE_HOURS, it fails,
-and GitHub emails the repo owner. That means either the PC job stopped (PC off, asleep
-or offline) or the EPA feed itself is stuck.
+latest.json from the station-archive branch, which the archiver job (jobs/run_archiver.py,
+on the owner's phone or PC) rewrites whenever new readings arrive. If the newest saved
+reading is older than MAX_AGE_HOURS, it fails, and GitHub emails the repo owner. That
+means either the job stopped (device off, asleep or offline) or the EPA feed is stuck.
 
 Standard library only, so the check needs no installs.
 
@@ -44,8 +44,8 @@ def main(src: str) -> int:
     print(f"Newest reading:   {newest:%Y-%m-%d %H:%M} UTC" if newest else "Newest reading:   none")
     if newest is None or now - newest > timedelta(hours=MAX_AGE_HOURS):
         hours = (now - newest).total_seconds() / 3600 if newest else float("inf")
-        print(f"::error::No new station readings for {hours:.1f} hours. Is the PC job running "
-              "(PC on and online)? If it is, the EPA feed may be stuck: check logs/pc_archive.log.")
+        print(f"::error::No new station readings for {hours:.1f} hours. Is the archiver device (phone or PC) "
+              "on and online? If it is, the EPA feed may be stuck: check logs/archiver.log on that device.")
         return 1
     print("OK: readings are arriving.")
     return 0

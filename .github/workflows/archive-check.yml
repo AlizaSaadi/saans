@@ -1,6 +1,6 @@
 # Once a day, checks that station readings are still arriving on the station-archive branch.
-# The readings are fetched by the owner's PC (jobs/pc_archive.py), because the EPA site
-# refuses GitHub's servers. If nothing new has arrived for 3 hours, this run fails and
+# The readings are fetched by the owner's phone or PC (jobs/run_archiver.py), because the
+# EPA site refuses GitHub's servers. If nothing new has arrived for 3 hours, this run fails and
 # GitHub emails the repo owner.
 
 name: Check station archive
