@@ -5,13 +5,14 @@ Why not on GitHub: the EPA site refuses GitHub's servers (docs/PROJECT_LOG.md, p
 but accepts an ordinary connection in Pakistan.
 
 Run it twice an hour on ONE device at a time (two devices would race each other):
-  - Phone (Termux, set up by jobs/phone_setup.sh), from cron:
-        python ~/saans/jobs/run_archiver.py --device phone --update-code
-  - Windows PC, from Task Scheduler ("Saans station archiver"), without a console window:
+  - Windows PC (in use), from Task Scheduler ("Saans station archiver"), without a console window:
         .venv\\Scripts\\pythonw.exe jobs\\run_archiver.py --device PC
+  - A spare Android phone (not in use; set up by jobs/phone_setup.sh), from cron:
+        python ~/saans/jobs/run_archiver.py --device phone
 
 Each run:
-  1. (--update-code only) pulls the latest code from main, so fixes reach the phone by themselves,
+  1. (--update-code only) pulls the latest code from main first. Off by default: a device
+     that runs whatever was pushed last, unattended, is a risk if the GitHub account is misused,
   2. updates archive/ (a git worktree of the station-archive branch),
   3. saves new readings and latest.json there (jobs/archive_stations.py --latest),
   4. commits and pushes them.

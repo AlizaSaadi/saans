@@ -16,7 +16,7 @@ Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street ma
 |---|---|
 | [`space/static/`](space/static/) | The website: a static WebGL front end. Station readings come from the archive's `latest.json` |
 | [`space/`](space/) | Also a small FastAPI server and Dockerfile, for local use or a paid Hugging Face Space |
-| [`jobs/`](jobs/) | Station archiver: runs twice an hour on the owner's phone or PC (`phone_setup.sh` sets up a phone), plus the daily check |
+| [`jobs/`](jobs/) | Station archiver: runs twice an hour on the owner's PC, plus the daily check (`phone_setup.sh` is for a spare phone, not in use) |
 | [`scripts/`](scripts/) | Data steps: satellite and land data (Earth Engine), roads (OpenStreetMap), schools, preview maps |
 | [`docs/`](docs/) | Log, plan and data documentation |
 | `data/`, `outputs/` | Built data and preview images (not in git; rebuild with the scripts) |

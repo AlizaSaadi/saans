@@ -1,12 +1,19 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # One-time setup of the Saans station archiver on an Android phone (Termux).
 #
+# NOT IN USE: the archiver runs on the owner's PC. This is kept for a SPARE phone with nothing
+# personal on it. Don't run it on a daily phone: it installs an app from outside the Play Store,
+# turns off battery limits for Termux and holds a wake lock (docs/PROJECT_LOG.md, problem 31).
+#
+# The scheduled job does NOT download new code by itself. To update the code on the phone,
+# do it deliberately: git -C ~/saans pull
+#
 # In Termux, type this one line:
 #   pkg install -y git && git clone https://github.com/AlizaSaadi/saans.git ~/saans && bash ~/saans/jobs/phone_setup.sh
 #
 # Safe to run again: anything already done is skipped.
 # What it sets up:
-#   ~/saans             the code (main branch), updated by the job itself
+#   ~/saans             the code (main branch), updated only when you run git pull
 #   ~/saans/archive     the station-archive branch, where readings are saved
 #   ~/.ssh/saans_deploy an upload key that can only push to this one repo (a GitHub "deploy key")
 #   cron                runs jobs/run_archiver.py at :17 and :47 past every hour
@@ -52,7 +59,7 @@ chmod 600 "$HOME/.ssh/config"
 grep -qF "$GITHUB_HOST_KEY" "$HOME/.ssh/known_hosts" 2>/dev/null || echo "$GITHUB_HOST_KEY" >> "$HOME/.ssh/known_hosts"
 
 echo "== 4/5 Schedule: :17 and :47 past every hour"
-JOB="17,47 * * * * $PREFIX/bin/python $DIR/jobs/run_archiver.py --device phone --update-code >/dev/null 2>&1"
+JOB="17,47 * * * * $PREFIX/bin/python $DIR/jobs/run_archiver.py --device phone >/dev/null 2>&1"
 {
   crontab -l 2>/dev/null | grep -v -e 'run_archiver.py' -e '^PATH=' -e '^HOME=' || true
   echo "PATH=$PREFIX/bin:/system/bin"

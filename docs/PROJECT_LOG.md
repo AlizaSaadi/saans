@@ -96,7 +96,8 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - Gave the project its own Python environment (`.venv`) and kept every login separate from the rest of the PC (problems 28–30).
 - **Chose the free setup:**
   - **This PC fetches the readings.** A Windows scheduled task, "Saans station archiver", runs `jobs/run_archiver.py` at :17 and :47 past every hour and pushes new readings to GitHub. The first readings were saved at 22:16 PKT.
-  - **Moving to a phone.** So the archive doesn't depend on the PC, the job moves to an Android phone (a Xiaomi Redmi) running Termux. `jobs/phone_setup.sh` sets it up in one typed line. The page reader now needs only Python's built-in tools, so the phone has nothing extra to install. The PC keeps running until the phone is confirmed working; only one device should run the job at a time.
+  - **Considered a phone, kept the PC.** We prepared a phone setup (`jobs/phone_setup.sh`, using Termux) so the archive wouldn't depend on the PC. But the only phone available is the owner's daily phone, and the setup asked too much of it (problem 31). So **the PC stays** for now. The phone script is kept, made safer, for a spare phone later.
+  - While preparing that, the page reader was changed to need only Python's built-in tools (no extra packages), and the job script was made to work on any device (`jobs/run_archiver.py`).
   - **GitHub checks every day at 15:45 PKT** that readings are still arriving, and emails if not (`.github/workflows/archive-check.yml`).
   - **The website became a static site.** It reads the readings from the archive's `latest.json`, so it needs no server. Tested locally: it shows "Live · 22:00 PKT".
   - **The website went live on GitHub Pages:** [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/). It republishes by itself whenever the website files change (`.github/workflows/pages.yml`). Checked in a browser: live readings, no errors.
@@ -250,6 +251,16 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - Windows and Linux end lines of text differently. A `.gitattributes` file now makes every file use the Linux style, so files are identical on GitHub's servers.
 - The rule "ignore `data/`" also hid `space/static/data/`, the website's backup station snapshot. Changed it to `/data/`, which means "only the top-level data folder".
 
+**31. Running the archiver on a daily phone wasn't safe enough.**
+- *What happened:* we planned to move the job from the PC to the owner's everyday Android phone, so readings wouldn't stop when the PC is off. Before anything was installed, the owner said it didn't feel safe.
+- *Why they were right:* the setup would have:
+  - installed an app (Termux) from outside the Play Store;
+  - turned off Xiaomi's battery limits for it and kept a permanent wake lock;
+  - downloaded the latest code from GitHub every 30 minutes and run it unattended. If the GitHub account were ever misused, someone else's code could run on the phone.
+  
+  Termux can't read photos, messages or other apps without permission (and we never asked for any). Even so, that's a lot to ask of a phone with banking and messaging apps on it.
+- *What we did:* kept the job on the PC. We kept the phone script for a **spare** phone with nothing personal on it, and removed the automatic code download from it: the phone now only runs code someone has deliberately updated.
+
 ---
 
 ## 6. What the data tells us so far
@@ -288,8 +299,8 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/preview_inputs.py`, `preview_osm.py` | Draw preview maps → `outputs/`. |
 | `space/` | The website: server (`app.py`), station reader (`epa.py`), and the front end (`static/`). |
 | `jobs/archive_stations.py` | The station archiver: saves every new station reading to `stations/YYYY/MM/DD/HHMM.csv`, and the current readings to `latest.json`. |
-| `jobs/run_archiver.py` | Runs the archiver on the phone or this PC and pushes the readings to GitHub. Logs to `logs/archiver.log`. |
-| `jobs/phone_setup.sh` | One-time setup on an Android phone (Termux): code, archive, upload key, twice-hourly schedule. |
+| `jobs/run_archiver.py` | Runs the archiver on this PC (or another device) and pushes the readings to GitHub. Logs to `logs/archiver.log`. |
+| `jobs/phone_setup.sh` | Not in use. One-time setup for a **spare** Android phone (Termux), if we ever want the job off the PC (problem 31). |
 | `jobs/check_archive.py` + `.github/workflows/archive-check.yml` | The daily check: fails (and GitHub emails) if no new reading for 3 hours. |
 | `.github/workflows/pages.yml` | Publishes the website to GitHub Pages whenever `space/static/` changes. |
 | `archive/` | This PC's copy of the `station-archive` branch. Not part of the main code. |
@@ -300,10 +311,10 @@ These are early numbers from the inputs, before the model is built.
 Every data folder has a `manifest.json` that records when it was made, from what, and under which licence.
 
 **The archiver job, in practice:**
-- **Is it working?** Look at the latest commits on the [`station-archive`](https://github.com/AlizaSaadi/saans/commits/station-archive) branch. Each commit message ends with the device that saved it, "(phone)" or "(PC)". The device's own log is `logs/archiver.log`.
-- **On the PC:** the Task Scheduler task "Saans station archiver". Disable it to pause, Delete it to remove. It runs only while you're signed in to Windows, and it stores no password.
-- **On the phone:** Termux must stay allowed to run in the background. After a restart, open Termux once (or install the Termux:Boot app). To stop it, type `crontab -r` in Termux, and remove the "saans phone" deploy key on GitHub.
-- **Data use:** about 190 KB per check, so about 9 MB a day (280 MB a month).
+- **Where it runs:** this PC, as the Task Scheduler task "Saans station archiver". Disable it to pause, Delete it to remove. It runs only while you're signed in to Windows, and it stores no password.
+- **Is it working?** Look at the latest commits on the [`station-archive`](https://github.com/AlizaSaadi/saans/commits/station-archive) branch; each one ends with "(PC)". The PC's own log is `logs/archiver.log`.
+- **Gaps:** nothing is saved while the PC is off, asleep or offline. If nothing arrives, GitHub emails at 15:45 PKT.
+- **Data use:** about 190 KB per check, so about 9 MB a day.
 
 How to rebuild everything is in the main [README](../README.md).
 
