@@ -1,0 +1,42 @@
+# Publishes the website (space/static) to GitHub Pages whenever it changes on main.
+# The site is static: station readings come from latest.json on the station-archive branch.
+
+name: Publish website
+
+on:
+  push:
+    branches: [main]
+    paths: ["space/static/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:           # "Run workflow" button, to republish by hand
+
+permissions:
+  contents: read
+  pages: write                 # to publish
+  id-token: write              # proves to Pages that this run is from this repo
+
+concurrency:
+  group: pages                 # one publish at a time; never cut one off halfway
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Set up Pages
+        uses: actions/configure-pages@v6
+
+      - name: Package the website
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: space/static
+
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v5
