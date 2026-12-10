@@ -2,9 +2,9 @@
 
 Hourly air-quality readings from the Punjab EPA monitoring stations, saved as they appear.
 
-The [public dashboard](https://aqi.punjab.gov.pk/) only ever shows the latest reading for each station and keeps no public history, so this branch builds one. A small job on the project owner's PC (`jobs/pc_archive.py` on `main`) reads the dashboard twice an hour and saves any station reading it has not seen before. It runs on a PC because the dashboard refuses GitHub's servers.
+The [public dashboard](https://aqi.punjab.gov.pk/) only ever shows the latest reading for each station and keeps no public history, so this branch builds one. A small job on the project owner's phone or PC (`jobs/run_archiver.py` on `main`) reads the dashboard twice an hour and saves any station reading it has not seen before. Each commit says which device saved it. It runs on a personal device because the dashboard refuses GitHub's servers.
 
-**Gaps:** nothing is saved while that PC is off. Readings start on 10 December 2026. A daily check on GitHub (`archive-check.yml`) flags any day when readings stop.
+**Gaps:** nothing is saved while that device is off or offline. Readings start on 10 December 2026. A daily check on GitHub (`archive-check.yml`) flags any day when readings stop.
 
 ## Files
 
