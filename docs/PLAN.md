@@ -9,8 +9,8 @@
 - **All model inputs are built** (Phases 3 and 4): winter satellite NO₂, 17 Earth Engine layers, OpenStreetMap roads, and 2,778 schools including every government school. The scripts are in [`scripts/`](../scripts/).
 - **Code is on GitHub:** [AlizaSaadi/saans](https://github.com/AlizaSaadi/saans).
 - **Station archive is running** (Phase 1, changed: see below). It saves every new reading twice an hour to the `station-archive` branch.
-- The front end is built in [`space/`](../space/). It is now a **static site**: it reads station data from the archive, so it needs no server. It runs locally but is not public yet.
-- **Next:** choose the website host, then the model (Phase 5).
+- **The website is live:** [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/). It's a **static site** on GitHub Pages: it reads station data from the archive, so it needs no server. Every change to `space/static/` on `main` republishes it (`.github/workflows/pages.yml`).
+- **Next:** the model (Phase 5).
 - The plain-English story of the project, with every problem and fix, is in [PROJECT_LOG.md](PROJECT_LOG.md).
 
 > **Change of plan (10 December 2026).** Two things found while setting up Phase 1 change the architecture below:
@@ -26,13 +26,14 @@
 >      │                                        │
 >      │ read daily (archive-check.yml)          │ read by the browser
 >      ▼                                        ▼
->  fails → GitHub emails the owner        static website (space/static)
+>  fails → GitHub emails the owner        static website on GitHub Pages
+>                                         (space/static, published by pages.yml)
 > ```
 > - Station readings: fetched by the owner's PC (`jobs/pc_archive.py`), not GitHub Actions. Stored on the `station-archive` branch, not a Hugging Face dataset.
 > - Watchdog: `.github/workflows/archive-check.yml` checks daily at 15:45 PKT that readings are under 3 h old.
-> - Website: static files only. Host to be chosen: GitHub Pages or a static Hugging Face Space.
+> - Website: static files only, on **GitHub Pages**, published by `.github/workflows/pages.yml`.
 > - Not possible for now: server features (`/api/live`, alert sign-ups). `space/app.py` and the `Dockerfile` stay for local use, or for a paid Space later.
-> - Sections below that describe Docker Spaces, `deploy.yml` to staging/production, `stations.yml` or `HF_TOKEN` are **out of date** and will be rewritten when the host is chosen.
+> - Sections below that describe Docker Spaces, `deploy.yml` to staging/production, `stations.yml` or `HF_TOKEN` are **out of date**. They will be rewritten when we set up automatic tests (Phase 2).
 
 ---
 

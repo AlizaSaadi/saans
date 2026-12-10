@@ -2,6 +2,8 @@
 
 Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street map. It estimates exposure at every school, shows live Punjab EPA station readings, and will send opt-in morning air briefs to schools.
 
+**Website: [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/)**
+
 > Independent project. Not an official air-quality advisory.
 
 ## Docs

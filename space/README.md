@@ -32,4 +32,4 @@ uvicorn app:app --port 7860
 
 ## Deploy
 
-The free option is to host `static/` as static files (GitHub Pages, or a static Hugging Face Space). A Docker Space (this folder as is) now needs a paid Hugging Face plan.
+`static/` is published to GitHub Pages by `.github/workflows/pages.yml` whenever it changes on `main`: [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/). A Docker Space (this folder as is) would need a paid Hugging Face plan.

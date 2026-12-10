@@ -98,7 +98,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
   - **This PC fetches the readings.** A Windows scheduled task, "Saans station archiver", runs `jobs/pc_archive.py` at :17 and :47 past every hour and pushes new readings to GitHub. The first readings were saved at 22:16 PKT.
   - **GitHub checks every day at 15:45 PKT** that readings are still arriving, and emails if not (`.github/workflows/archive-check.yml`).
   - **The website became a static site.** It reads the readings from the archive's `latest.json`, so it needs no server. Tested locally: it shows "Live · 22:00 PKT".
-  - **Still to choose:** where the website goes live (GitHub Pages or a static Hugging Face Space).
+  - **The website went live on GitHub Pages:** [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/). It republishes by itself whenever the website files change (`.github/workflows/pages.yml`). Checked in a browser: live readings, no errors.
 
 ---
 
@@ -230,7 +230,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - *What happened:* creating a test Space failed with "402 Payment Required".
 - *Why:* since about July 2026, Hugging Face only runs Docker and Gradio Spaces for paying (PRO) accounts. Static Spaces (plain HTML/JS files) are still free.
 - *What it means:* our website was planned as a Docker Space with a small Python server. That can't run for free on Hugging Face any more.
-- *What we did:* made the website **static** (plain files, no server). It reads station readings from the archive's `latest.json` on GitHub. A static site can be hosted free on GitHub Pages or as a static Hugging Face Space. The alert sign-up form now just says alerts aren't open yet, and sends nothing.
+- *What we did:* made the website **static** (plain files, no server). It reads station readings from the archive's `latest.json` on GitHub, and it's hosted free on **GitHub Pages**. The alert sign-up form now just says alerts aren't open yet, and sends nothing.
 
 **28. Installing Python packages froze.**
 - *Why:* the same broken IPv6 as problem 5. It also affects PyPI (where Python packages come from) and Hugging Face.
@@ -289,6 +289,7 @@ These are early numbers from the inputs, before the model is built.
 | `jobs/archive_stations.py` | The station archiver: saves every new station reading to `stations/YYYY/MM/DD/HHMM.csv`, and the current readings to `latest.json`. |
 | `jobs/pc_archive.py` | Runs the archiver on this PC and pushes the readings to GitHub. Logs to `logs/pc_archive.log`. |
 | `jobs/check_archive.py` + `.github/workflows/archive-check.yml` | The daily check: fails (and GitHub emails) if no new reading for 3 hours. |
+| `.github/workflows/pages.yml` | Publishes the website to GitHub Pages whenever `space/static/` changes. |
 | `archive/` | This PC's copy of the `station-archive` branch. Not part of the main code. |
 | `docs/PLAN.md` | The build plan, phase by phase. |
 | `docs/DATA_SOURCES.md` | Every dataset: where it comes from, how to get it, how to credit it. |
@@ -337,7 +338,6 @@ How to rebuild everything is in the main [README](../README.md).
 
 1. **Build the model** (steps 4–9 in section 3).
 2. **Keep the station archive growing.** It's running on this PC. Keep the PC on around midday when possible.
-3. **Put the website live:** GitHub Pages or a static Hugging Face Space (both free).
-4. **Set up the code properly:** automatic tests. (The git repository and the separate Python environment are done.)
-5. **Put the model on the website:** sharp map, school search, before/after slider.
-6. **Optional:** morning air alerts for schools.
+3. **Set up the code properly:** automatic tests. (The git repository, the separate Python environment and the live website are done.)
+4. **Put the model on the website:** sharp map, school search, before/after slider.
+5. **Optional:** morning air alerts for schools.
