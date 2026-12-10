@@ -22,7 +22,8 @@ For the story of how each source was found, and what went wrong along the way, s
 - Dashboard: https://aqi.punjab.gov.pk/ (all of Punjab) and https://aqi.punjab.gov.pk/lahore
 - The network: **71 stations in 40 districts**, **69 of them report hourly NO2**, 10 in Lahore.
 - **Access:** no API and no download. The station records are JSON embedded in the page HTML (a Livewire payload with keys `station_id`, `station_name`, `district`, `latitude`, `longitude`, `no2`, `timestamp`, ...). Request the page once an hour and parse it. robots.txt allows crawling.
-- **No public history.** The page only shows the last 7 days of city-level AQI. **An hourly archiver is still needed** (Phase 1), because every hour not saved is lost.
+- **No public history.** The page only shows the last 7 days of city-level AQI. So we save every reading ourselves, from 10 December 2026: the [`station-archive`](https://github.com/AlizaSaadi/saans/tree/station-archive) branch, filled twice an hour by `jobs/pc_archive.py` on the owner's PC.
+- **The site refuses GitHub's servers** (HTTP 403), but answers ordinary connections, including one server outside Pakistan that we tested. That's why the archive is fetched from the owner's PC.
 - **Units:** µg/m³ (the page legend says μg/m³) **(verify the NO2 unit specifically)**.
 - **Timestamps:** UTC in the feed (`2026-12-08T12:00:00Z` = 17:00 PKT).
 - **QA flags seen in the data:** "Under Calibration", "Under Maintenance", "N/A", a `qa_removed` key, and implausibly low values (e.g. Wagha 0.6, DC Office Kasur 2.1 µg/m³). Filter for flatlines, spikes and negatives, and require ≥75% completeness per averaging period.
@@ -174,7 +175,7 @@ The register has no licence of its own, so the school data is fine for this **no
 - [x] Roads from OpenStreetMap on the same grids
 - [x] School layer: OSM + Overture + government register
 - [x] Credits on the site
-- [ ] Hourly archiver for aqi.punjab.gov.pk (all stations, raw JSON plus a parsed CSV)
+- [x] Archiver for aqi.punjab.gov.pk: all stations, every reading as CSV, plus `latest.json` (running from 10 December 2026; gaps when the PC is off)
 - [ ] Map the station IDs and names (Egerton Road, Wagha Border, the unnamed id 27, mobile units)
 - [ ] Confirm NO2 units and QA flag meanings
 - [ ] Download Table S1 from Pervez et al. 2021

@@ -1,8 +1,9 @@
 """Save every new Punjab EPA station reading, so the station history builds up hour by hour.
 
 The dashboard (https://aqi.punjab.gov.pk/) only shows the latest reading for each station.
-Run this twice an hour (GitHub Actions does: .github/workflows/stations.yml). Each run
-writes ONE new file holding only the readings it has not seen before:
+Run this twice an hour. On this project it runs on the owner's PC (jobs/pc_archive.py),
+because the EPA site refuses GitHub's servers. Each run writes ONE new file holding only
+the readings it has not seen before:
 
     <out>/stations/YYYY/MM/DD/HHMM.csv      (date and time of the fetch, UTC)
 
@@ -13,11 +14,14 @@ Values are saved exactly as the page gives them (text such as "Under Calibration
 kept), plus the fetch time. The 5-day weather forecast attached to each record is
 dropped: it is not a measurement.
 
-Exit code 1 (so GitHub emails the owner) when the page can't be read, or when even the
-newest reading is older than STALE_HOURS.
+With --latest it also writes <out>/latest.json: the current reading of every station,
+cleaned, in the shape the website reads. It is rewritten only when new readings arrive.
+
+Exit code 1 when the page can't be read, or when even the newest reading is older than
+STALE_HOURS.
 
 Usage:
-    python jobs/archive_stations.py --out archive
+    python jobs/archive_stations.py --out archive [--latest]
 """
 from __future__ import annotations
 
@@ -68,11 +72,13 @@ def parse_time(ts: str) -> datetime | None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, required=True, help="folder that holds the archive (the archive branch)")
+    ap.add_argument("--latest", action="store_true", help="also write latest.json for the website")
     args = ap.parse_args()
 
     now = datetime.now(timezone.utc).replace(microsecond=0)
     try:
-        records = epa.raw_records(epa.fetch_page(timeout=40))
+        page = epa.fetch_page(timeout=40)
+        records = epa.raw_records(page)
     except Exception as e:  # network error, HTTP error, blocked
         print(f"ERROR: could not read the dashboard: {e}")
         return 1
@@ -95,12 +101,21 @@ def main() -> int:
         path = root / now.strftime("%Y/%m/%d/%H%M.csv")
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=COLUMNS)
+            w = csv.DictWriter(fh, fieldnames=COLUMNS, lineterminator="\n")
             w.writeheader()
             w.writerows(sorted(new.values(), key=lambda r: (int(r["station_id"]), r["timestamp"])))
         print(f"{len(stations)} stations on the page; saved {len(new)} new readings to {path.relative_to(args.out)}")
     else:
         print(f"{len(stations)} stations on the page; nothing new since the last run")
+
+    latest = args.out / "latest.json"
+    if args.latest and (new or not latest.exists()):
+        doc = {"source": "archive", "fetched_at": now.isoformat(), "stations": epa.parse(page)}
+        # One station per line, so the git history shows readable changes.
+        lines = ",\n".join(json.dumps(s, ensure_ascii=False) for s in doc["stations"])
+        head = json.dumps({k: v for k, v in doc.items() if k != "stations"})[:-1]
+        latest.write_text(f'{head}, "stations": [\n{lines}\n]}}\n', encoding="utf-8", newline="\n")
+        print(f"Wrote latest.json ({len(doc['stations'])} stations)")
 
     newest = max((t for t in (parse_time(r.get("timestamp")) for r in records) if t), default=None)
     if newest is None or now - newest > timedelta(hours=STALE_HOURS):

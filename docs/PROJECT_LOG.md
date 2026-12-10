@@ -87,6 +87,19 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - Noticed that government schools were badly missing. Searched for official data, found a compiled version of the government register with positions, checked it carefully, and added it. **2,778 schools** in total.
 - Added a **Data & credits** panel to the website and brought all the docs up to date, including this log.
 
+### Saving station readings and putting the code online (10 December 2026)
+- Wrote the **station archiver** (`jobs/archive_stations.py`). It reads the EPA dashboard and saves every reading it hasn't seen before, one small file per run. Tested on this PC: 84 readings saved, and nothing saved twice.
+- Wrote a GitHub Actions job to run it twice an hour (`.github/workflows/stations.yml`).
+- Put the code on GitHub: **github.com/AlizaSaadi/saans** (public). The readings go on a separate branch, `station-archive`.
+- First run on GitHub failed: the EPA site refuses GitHub's servers (problem 26). Paused the job.
+- Tried Hugging Face instead. It now charges for app Spaces (problem 27).
+- Gave the project its own Python environment (`.venv`) and kept every login separate from the rest of the PC (problems 28–30).
+- **Chose the free setup:**
+  - **This PC fetches the readings.** A Windows scheduled task, "Saans station archiver", runs `jobs/pc_archive.py` at :17 and :47 past every hour and pushes new readings to GitHub. The first readings were saved at 22:16 PKT.
+  - **GitHub checks every day at 15:45 PKT** that readings are still arriving, and emails if not (`.github/workflows/archive-check.yml`).
+  - **The website became a static site.** It reads the readings from the archive's `latest.json`, so it needs no server. Tested locally: it shows "Live · 22:00 PKT".
+  - **Still to choose:** where the website goes live (GitHub Pages or a static Hugging Face Space).
+
 ---
 
 ## 5. Problems we hit, and how we fixed them
@@ -96,7 +109,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 **1. Station data has no history.**
 - *What happened:* the Punjab EPA dashboard shows only the current hour, plus a 7-day city average.
 - *Why:* the site is built for "right now", not for research.
-- *What we did:* plan an hourly "archiver" that saves every reading from now on (not started yet; it is the most urgent job). Meanwhile, the satellite is our main signal, and stations are used to translate it.
+- *What we did:* built an "archiver" that saves every new reading from now on (`jobs/archive_stations.py`). It runs on this PC twice an hour (see problem 26). Meanwhile, the satellite is our main signal, and stations are used to translate it.
 
 **2. Station data is hidden inside the web page.**
 - *What happened:* there is no download button and no API.
@@ -203,6 +216,39 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 
 **25. Small one:** on the preview map, private schools (gold dots) blended into the amber roads. We changed them to lilac.
 
+### Saving readings and hosting
+
+**26. The EPA site refuses GitHub's servers.**
+- *What happened:* the archiver works from this PC, but on GitHub it got "403 Forbidden".
+- *How we checked:* from this PC the same request works. A web-reading tool on a server outside Pakistan also got in. So the site blocks some servers (GitHub's among them), not everyone abroad.
+- *What we did:* we won't disguise our requests or hunt for a server the site hasn't blocked yet (see section 8). Instead:
+  - **This PC fetches the readings**, through its ordinary home connection, which the site allows. GitHub only stores them.
+  - **The GitHub job now just checks once a day** that readings are still arriving.
+  - *The catch:* nothing is saved while the PC is off or asleep. The readings that matter most are around midday, when the satellite passes, so a PC that's on in the daytime covers the important part. An always-on old phone or Raspberry Pi could take over later.
+
+**27. Hugging Face now charges for app Spaces.**
+- *What happened:* creating a test Space failed with "402 Payment Required".
+- *Why:* since about July 2026, Hugging Face only runs Docker and Gradio Spaces for paying (PRO) accounts. Static Spaces (plain HTML/JS files) are still free.
+- *What it means:* our website was planned as a Docker Space with a small Python server. That can't run for free on Hugging Face any more.
+- *What we did:* made the website **static** (plain files, no server). It reads station readings from the archive's `latest.json` on GitHub. A static site can be hosted free on GitHub Pages or as a static Hugging Face Space. The alert sign-up form now just says alerts aren't open yet, and sends nothing.
+
+**28. Installing Python packages froze.**
+- *Why:* the same broken IPv6 as problem 5. It also affects PyPI (where Python packages come from) and Hugging Face.
+- *What we did:* the project's own Python environment (`.venv`) uses IPv4 only, through two tiny files inside `.venv` (`saans_ipv4.py` and `saans_ipv4.pth`). Nothing else on the PC changes. If `.venv` is ever rebuilt, copy those two files back in.
+
+**29. Keeping logins separate from the rest of the PC.**
+- *What happened:* the PC already had git, GitHub and Hugging Face set up for other work. The owner asked that this project not disturb them.
+- *What we did:*
+  - The GitHub login lives only in `C:\Users\bsaad\.saans-github`, and this project's git is pointed at it (a setting inside `.git/config`).
+  - The Hugging Face login lives only in `C:\Users\bsaad\.saans-hf`.
+  - Commits use GitHub's private "noreply" email, set for this project only.
+  - We checked the PC's global git settings before and after: unchanged.
+  - To log out, delete those folders.
+
+**30. Small ones while publishing.**
+- Windows and Linux end lines of text differently. A `.gitattributes` file now makes every file use the Linux style, so files are identical on GitHub's servers.
+- The rule "ignore `data/`" also hid `space/static/data/`, the website's backup station snapshot. Changed it to `/data/`, which means "only the top-level data folder".
+
 ---
 
 ## 6. What the data tells us so far
@@ -240,11 +286,21 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/schools.py` | Builds the single school list from OSM, Overture and the register → `data/schools/`. |
 | `scripts/preview_inputs.py`, `preview_osm.py` | Draw preview maps → `outputs/`. |
 | `space/` | The website: server (`app.py`), station reader (`epa.py`), and the front end (`static/`). |
+| `jobs/archive_stations.py` | The station archiver: saves every new station reading to `stations/YYYY/MM/DD/HHMM.csv`, and the current readings to `latest.json`. |
+| `jobs/pc_archive.py` | Runs the archiver on this PC and pushes the readings to GitHub. Logs to `logs/pc_archive.log`. |
+| `jobs/check_archive.py` + `.github/workflows/archive-check.yml` | The daily check: fails (and GitHub emails) if no new reading for 3 hours. |
+| `archive/` | This PC's copy of the `station-archive` branch. Not part of the main code. |
 | `docs/PLAN.md` | The build plan, phase by phase. |
 | `docs/DATA_SOURCES.md` | Every dataset: where it comes from, how to get it, how to credit it. |
 | `docs/PROJECT_LOG.md` | This file. |
 
 Every data folder has a `manifest.json` that records when it was made, from what, and under which licence.
+
+**The PC job, in practice:**
+- **Is it working?** Look at the end of `logs/pc_archive.log`, or at the latest commits on the [`station-archive`](https://github.com/AlizaSaadi/saans/commits/station-archive) branch.
+- **Pause it:** open Task Scheduler, find "Saans station archiver", and choose Disable. Choose Enable to start it again.
+- **Remove it:** in Task Scheduler, choose Delete. Nothing else on the PC depends on it.
+- It runs only while you're signed in to Windows, and it stores no password.
 
 How to rebuild everything is in the main [README](../README.md).
 
@@ -259,6 +315,8 @@ How to rebuild everything is in the main [README](../README.md).
 - **Downloads.** Files are only downloaded with the owner's OK.
 - **School alerts.** Nothing is stored until there is a proper "confirm by email" step and a one-click unsubscribe.
 - **Plain language.** Docs should be readable by someone who is new to all this.
+- **No dodging blocks.** Our requests always say who we are. If a site refuses them, we don't disguise them or route around the block; we use a connection the site allows.
+- **Separate logins.** This project's logins and settings stay in their own folders and don't change anything else on the PC.
 
 ---
 
@@ -278,7 +336,8 @@ How to rebuild everything is in the main [README](../README.md).
 ## 10. What's next
 
 1. **Build the model** (steps 4–9 in section 3).
-2. **Start saving station readings every hour.** Every hour not saved is lost for good.
-3. **Set up the code properly:** a git repository, automatic tests, and the project's own separate Python environment.
-4. **Put the model on the website:** sharp map, school search, before/after slider.
-5. **Optional:** morning air alerts for schools.
+2. **Keep the station archive growing.** It's running on this PC. Keep the PC on around midday when possible.
+3. **Put the website live:** GitHub Pages or a static Hugging Face Space (both free).
+4. **Set up the code properly:** automatic tests. (The git repository and the separate Python environment are done.)
+5. **Put the model on the website:** sharp map, school search, before/after slider.
+6. **Optional:** morning air alerts for schools.

@@ -1,0 +1,25 @@
+# Once a day, checks that station readings are still arriving on the station-archive branch.
+# The readings are fetched by the owner's PC (jobs/pc_archive.py), because the EPA site
+# refuses GitHub's servers. If nothing new has arrived for 3 hours, this run fails and
+# GitHub emails the repo owner.
+
+name: Check station archive
+
+on:
+  schedule:
+    - cron: "45 10 * * *"   # 15:45 in Pakistan: the midday readings (satellite pass ~13:30) should be in
+  workflow_dispatch:         # "Run workflow" button, to check any time
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Are readings arriving?
+        run: python3 jobs/check_archive.py "https://raw.githubusercontent.com/${{ github.repository }}/station-archive/latest.json"

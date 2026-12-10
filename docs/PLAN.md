@@ -2,14 +2,37 @@
 
 **Goal:** a public, portfolio-grade web app that sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street map. It estimates exposure at every school, shows live Punjab EPA station data, and sends opt-in morning air briefs to schools.
 
-**Constraints:** Python only, no sensor deployment. Google Earth Engine (a non-commercial project) prepares the satellite and land data; everything after that is plain Python. Free tiers only: GitHub Actions on a public repo, a Hugging Face CPU Space, Hugging Face datasets, and an email provider's free tier.
+**Constraints:** Python only, no sensor deployment. Google Earth Engine (a non-commercial project) prepares the satellite and land data; everything after that is plain Python. Free only: GitHub (public repo, Actions, static hosting), the owner's PC for fetching station readings, and an email provider's free tier.
 
 **Status (2026-12-10):**
 - Data sources are researched and documented ([DATA_SOURCES.md](DATA_SOURCES.md)).
 - **All model inputs are built** (Phases 3 and 4): winter satellite NO₂, 17 Earth Engine layers, OpenStreetMap roads, and 2,778 schools including every government school. The scripts are in [`scripts/`](../scripts/).
-- The front end and live-data API are built in [`space/`](../space/) and run locally. The site now has a **Data & credits** panel.
-- **Next:** the model (Phase 5). Nothing is deployed yet, and there is no git repo yet.
+- **Code is on GitHub:** [AlizaSaadi/saans](https://github.com/AlizaSaadi/saans).
+- **Station archive is running** (Phase 1, changed: see below). It saves every new reading twice an hour to the `station-archive` branch.
+- The front end is built in [`space/`](../space/). It is now a **static site**: it reads station data from the archive, so it needs no server. It runs locally but is not public yet.
+- **Next:** choose the website host, then the model (Phase 5).
 - The plain-English story of the project, with every problem and fix, is in [PROJECT_LOG.md](PROJECT_LOG.md).
+
+> **Change of plan (10 December 2026).** Two things found while setting up Phase 1 change the architecture below:
+> 1. **The EPA site refuses GitHub's servers** (HTTP 403). So the archive can't be fetched by GitHub Actions.
+> 2. **Hugging Face now charges for Docker and Gradio Spaces** (HTTP 402 on a free account, since about July 2026). Only static Spaces are free.
+>
+> **What we do instead (all free):**
+> ```
+>  owner's PC (Task Scheduler, :17 and :47) ── jobs/pc_archive.py
+>      │ push
+>      ▼
+>  GitHub branch station-archive: stations/YYYY/MM/DD/HHMM.csv + latest.json
+>      │                                        │
+>      │ read daily (archive-check.yml)          │ read by the browser
+>      ▼                                        ▼
+>  fails → GitHub emails the owner        static website (space/static)
+> ```
+> - Station readings: fetched by the owner's PC (`jobs/pc_archive.py`), not GitHub Actions. Stored on the `station-archive` branch, not a Hugging Face dataset.
+> - Watchdog: `.github/workflows/archive-check.yml` checks daily at 15:45 PKT that readings are under 3 h old.
+> - Website: static files only. Host to be chosen: GitHub Pages or a static Hugging Face Space.
+> - Not possible for now: server features (`/api/live`, alert sign-ups). `space/app.py` and the `Dockerfile` stay for local use, or for a paid Space later.
+> - Sections below that describe Docker Spaces, `deploy.yml` to staging/production, `stations.yml` or `HF_TOKEN` are **out of date** and will be rewritten when the host is chosen.
 
 ---
 
@@ -253,7 +276,7 @@ Effort is in focused working days. **The minimum shippable product is Phases 0�
 | Risk | Impact | Mitigation |
 |---|---|---|
 | Punjab EPA changes its page layout | Live data and archive stop | Parser fixture tests, a schema gate, the stale-feed issue, the snapshot fallback in the Space |
-| EPA site blocks GitHub or HF server IPs | No archive | Tested in Phase 1. Fallback fetcher on a free VM. The Space can fetch on demand |
+| EPA site blocks GitHub or HF server IPs | No archive | **Happened** (GitHub: 403). The owner's PC fetches instead. Gaps when the PC is off; the daily check emails if readings stop. An always-on phone or Raspberry Pi can take over later |
 | Earth Engine quota (150 EECU-hours a month) or a change to non-commercial access | Model inputs can't be rebuilt | A full input run takes ~7 minutes. Keep the built GeoTIFFs in `saans-data`. Fallback routes for TROPOMI are in DATA_SOURCES.md |
 | Earth Engine hangs on networks with broken IPv6 | Scripts never start | `ee_common.py` forces IPv4 |
 | Winter fog leaves few valid overpasses | Patchy satellite mean | Count layer plus the ≥ 20-readings gate (winter 2025–26 has ~97). Fall back to the previous winter |

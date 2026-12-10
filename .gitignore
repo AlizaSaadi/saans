@@ -2,8 +2,9 @@
 # Leading "/" = only the top-level folders (space/static/data/ must stay: the site's fallback snapshot).
 /data/
 /outputs/
-# A local run of the station archiver (the real archive lives on the station-archive branch)
+# The PC job's local copy of the station-archive branch (a git worktree), and its log
 /archive/
+/logs/
 
 # Python
 __pycache__/

@@ -12,19 +12,22 @@ Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street ma
 ## What's here
 | Path | What it is |
 |---|---|
-| [`space/`](space/) | Hugging Face Space (Docker): FastAPI server, live station API, WebGL front end |
+| [`space/static/`](space/static/) | The website: a static WebGL front end. Station readings come from the archive's `latest.json` |
+| [`space/`](space/) | Also a small FastAPI server and Dockerfile, for local use or a paid Hugging Face Space |
+| [`jobs/`](jobs/) | Station archiver: run on the owner's PC twice an hour, plus the daily check |
 | [`scripts/`](scripts/) | Data steps: satellite and land data (Earth Engine), roads (OpenStreetMap), schools, preview maps |
 | [`docs/`](docs/) | Log, plan and data documentation |
 | `data/`, `outputs/` | Built data and preview images (not in git; rebuild with the scripts) |
 
-## Run the Space locally
+**Station archive:** every Punjab EPA reading since 10 December 2026, on the [`station-archive`](https://github.com/AlizaSaadi/saans/tree/station-archive) branch.
+
+## Run the website locally
 
 ```bash
-pip install -r space/requirements.txt
-python -m uvicorn app:app --app-dir space --port 7860
+python -m http.server 8080 --directory space/static
 ```
 
-Then open http://localhost:7860.
+Then open http://localhost:8080. No installs needed.
 
 ## Rebuild the data
 

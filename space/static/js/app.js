@@ -1,6 +1,10 @@
 import { Smog } from './smog.js';
 
 const STYLE_URL = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
+// Station readings: the PC job (jobs/pc_archive.py) rewrites this file whenever new readings
+// arrive. Static file, so the site needs no server. GitHub caches it for up to 5 minutes.
+const STATIONS_URL = 'https://raw.githubusercontent.com/AlizaSaadi/saans/station-archive/latest.json';
+const FRESH_HOURS = 3; // newer than this counts as "Live"
 const PAGES = ['home', 'map', 'method', 'alerts'];
 const VIEWS = {
   home:   { center: [74.3290, 31.5560], zoom: 13.2, pitch: 66, bearing: -24 },
@@ -34,9 +38,13 @@ const aqiInfo = (a) => {
   if (a <= 400) return { label: 'Very unhealthy', c: 'var(--t4)' };
   return { label: 'Hazardous', c: 'var(--t4)' };
 };
-const pkt = (iso) => {
+// The feed writes 6 decimal places of seconds; some browsers only parse 3.
+const toDate = (iso) => new Date(String(iso).replace(/(\.\d{3})\d+/, '$1'));
+const pkt = (iso, withDay = false) => {
   try {
-    return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Karachi' });
+    const opts = { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Karachi' };
+    if (withDay) Object.assign(opts, { day: 'numeric', month: 'short' });
+    return toDate(iso).toLocaleString('en-GB', opts);
   } catch { return ''; }
 };
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
@@ -228,7 +236,7 @@ function stopOrbit() { if (orbitId) cancelAnimationFrame(orbitId); orbitId = nul
 async function loadLive() {
   let data = null;
   try {
-    const r = await fetch('api/live', { cache: 'no-store' });
+    const r = await fetch(STATIONS_URL, { cache: 'no-store' });
     if (r.ok) data = await r.json();
   } catch {}
   if (!data) {
@@ -256,9 +264,10 @@ function render() {
   const st = lahore();
   if (!st.length) return;
   const latest = st.map((s) => s.timestamp).filter(Boolean).sort().pop();
-  const time = latest ? `${pkt(latest)} PKT` : '';
-  const src = state.data.source;
-  setPill(src === 'live' ? 'live' : 'snapshot', src === 'live' ? `Live · ${time}` : `Cached · ${time}`);
+  // "Live" only while readings are recent; otherwise say when they're from (e.g. the PC was off).
+  const fresh = latest && Date.now() - toDate(latest) < FRESH_HOURS * 3600e3;
+  const time = latest ? `${pkt(latest, !fresh)} PKT` : '';
+  setPill(fresh ? 'live' : 'snapshot', fresh ? `Live · ${time}` : `Last update · ${time}`);
 
   // Home reading
   const aqis = st.map((s) => s.aqi).filter((v) => v != null);
@@ -518,16 +527,8 @@ $$('input[name="threshold"]').forEach((r) => r.addEventListener('change', () => 
 
 $('#alertForm').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const status = $('#formStatus');
-  status.textContent = 'Checking…';
-  try {
-    // Nothing personal is sent: sign-ups are not open yet.
-    const r = await fetch('api/subscribe', { method: 'POST' });
-    const j = await r.json();
-    status.textContent = j.message || 'Alerts are not open yet.';
-  } catch {
-    status.textContent = 'Alerts open after the street-level model ships. Nothing was stored.';
-  }
+  // Sign-ups are not open yet, so nothing is sent anywhere.
+  $('#formStatus').textContent = 'Alerts open after the street-level model ships. Nothing was sent or stored.';
 });
 
 // Data credits: one dialog, opened from the Method page and the map's fine print.
