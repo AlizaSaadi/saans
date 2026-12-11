@@ -105,3 +105,23 @@ def test_monthly_file_is_up_to_date_with_the_model(monthly):
 def test_every_month_keeps_the_satellite_total():
     for m in json.loads(MONTHLY.read_text(encoding="utf-8"))["months"]:
         assert abs(m["total_kept"]) < 0.005, m["month"]       # same rule as the winter map
+
+
+def test_glow_fades_out_around_the_street_map(meta):
+    """The soft edge (halo.png) must surround the street map and fade to nothing at its own edge."""
+    import warnings
+    import rasterio
+    halo = meta["halo"]
+    assert png_size(WEB / halo["file"]) == halo["size"]
+    (west, north), (east, _), (_, south), _ = meta["corners"]
+    (hw, hn), (he, _), (_, hs), _ = halo["corners"]
+    assert hw < west and he > east and hs < south and hn > north
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")                       # a plain picture has no map position
+        with rasterio.open(WEB / halo["file"]) as src:
+            assert src.count == 4                             # colour + see-through
+            alpha = src.read(4)
+    frame = [alpha[0], alpha[-1], alpha[:, 0], alpha[:, -1]]
+    assert max(int(f.max()) for f in frame) <= 3             # gone by the outer edge
+    h, w = alpha.shape
+    assert alpha[h // 2, w // 2] == 255                       # solid under the middle of the map

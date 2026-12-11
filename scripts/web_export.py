@@ -6,6 +6,8 @@ Usage:
 Writes to space/static/data/model/:
     street.png     the 100 m street map, coloured, in web-map projection
     satellite.png  what the satellite alone shows, same colours and frame, for comparison
+    halo.png       a soft glow under and around the street map, so that zoomed out it fades into the
+                   dark map instead of stopping at a hard edge (decoration, not data: see halo())
     schools.json   every school with its estimate, range, rank and tier (compact rows)
     model.json     where the pictures go on the map, the colour scale, and a few headline numbers
     schools_monthly.json   each school's value month by month (same order as schools.json), loaded
@@ -25,6 +27,7 @@ import rasterio
 from matplotlib.colors import LinearSegmentedColormap
 from PIL import Image
 from rasterio.warp import Resampling, calculate_default_transform, reproject, transform_bounds
+from scipy import ndimage
 
 import model_common as mc
 
@@ -37,6 +40,42 @@ TIERS = ["Lowest 10%", "Below typical", "Above typical", "Highest 10%"]
 TIER_COLOURS = ["#9c4a22", "#cf6a2c", "#f09a4e", "#ffd59a"]   # one warm hue, checked for colour-blind readers
 MERCATOR = "EPSG:3857"
 STEP_M = 100.0                               # picture pixel size in web-map metres (~85 m on the ground here)
+HALO_KM = 8.0                                # the glow fades to nothing this far past the mapped area
+HALO_BLUR_KM = 2.0                           # how soft the glow's colours are
+HALO_SHRINK = 4                              # glow pixels are 4 x 4 picture pixels: it's only a soft glow
+
+
+def ramp_rgb(values: np.ndarray) -> np.ndarray:
+    k = np.clip((values - VMIN) / (VMAX - VMIN), 0, 1)
+    return LinearSegmentedColormap.from_list("amount", AMOUNT)(np.nan_to_num(k))[..., :3]
+
+
+def halo(no2: np.ndarray, transform, lat: float) -> dict:
+    """A soft glow, so that zoomed out the street map fades into the dark base map instead of
+    stopping at a hard box edge (and a jagged one along the Indian border).
+
+    Outside the mapped area it is NOT data: it only carries the nearest edge colours, blurred, and
+    fades to nothing within HALO_KM. Under the street map it is the same map, blurred. The website
+    shows it only when zoomed out, and fades it away before street level.
+    """
+    web_per_m = 1 / np.cos(np.radians(lat))               # web-map metres per ground metre here
+    pad = int(np.ceil(HALO_KM * 1000 * web_per_m / STEP_M))
+    v = np.pad(no2, pad, constant_values=np.nan)
+    inside = np.isfinite(v)
+    dist, (ri, ci) = ndimage.distance_transform_edt(~inside, return_indices=True)
+    smooth = ndimage.gaussian_filter(v[ri, ci], HALO_BLUR_KM * 1000 * web_per_m / STEP_M)
+    t = np.clip(dist * STEP_M / web_per_m / (HALO_KM * 1000), 0, 1)
+    alpha = 1 - t * t * (3 - 2 * t)                       # 1 over the map, easing to 0 at HALO_KM
+    h, w = v.shape
+    size = (round(w / HALO_SHRINK), round(h / HALO_SHRINK))
+    small = lambda a: np.asarray(Image.fromarray(a.astype("float32"), "F").resize(size, Image.BOX))
+    rgba = np.dstack([ramp_rgb(small(smooth)), small(alpha)])
+    Image.fromarray(np.round(rgba * 255).astype(np.uint8), "RGBA").save(WEB / "halo.png", optimize=True)
+    left, top = transform.c - pad * transform.a, transform.f - pad * transform.e
+    right, bottom = left + w * transform.a, top + h * transform.e
+    west, south, east, north = transform_bounds(MERCATOR, "EPSG:4326", left, bottom, right, top)
+    return {"file": "halo.png", "size": list(size), "fade_km": HALO_KM,
+            "corners": [[west, north], [east, north], [east, south], [west, south]]}
 
 
 def colour(values: np.ndarray, path) -> None:
@@ -71,6 +110,7 @@ def pictures() -> dict:
         "size": [w, h],
         "corners": [[west, north], [east, north], [east, south], [west, south]],
         "share_beyond_scale": round(float(np.mean((street < VMIN) | (street > VMAX))), 4),
+        "halo": halo(out["no2"], transform, (south + north) / 2),
     }
 
 
@@ -144,7 +184,7 @@ def main() -> None:
     }
     (WEB / "model.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    for name in ["street.png", "satellite.png", "schools.json", "schools_monthly.json", "model.json"]:
+    for name in ["street.png", "satellite.png", "halo.png", "schools.json", "schools_monthly.json", "model.json"]:
         if (WEB / name).exists():
             print(f"  {name:22s} {(WEB / name).stat().st_size / 1024:7.0f} KB")
     w, h = struct.unpack(">II", (WEB / "street.png").read_bytes()[16:24])

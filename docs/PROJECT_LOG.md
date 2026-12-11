@@ -164,6 +164,23 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - **Checked in a browser** on a large screen and a phone-sized screen: zooming in, search, keyboard, card, chart, and the home page all work, with no errors. Fixed three small problems on the way (problem 49).
 - **Added 4 checks** of the monthly files: they line up with the schools, the winter months agree with the winter map, NO₂ is highest in winter, and every month keeps the satellite's total. **31 automatic checks** now.
 
+### Checking every claim on the website, and a softer map edge (12 December 2026)
+- **Feedback:**
+  - make sure everything on the website is accurate or comes from the model, with no made-up numbers or filler;
+  - zoomed out, the coloured Lahore box stops abruptly against the black map;
+  - the Urdu "Lahore" on the start screen is barely visible.
+- **Went through every sentence and number on all four pages** and checked each against the model's files, the station feed and the docs (problem 50).
+  - **Found right:**
+    - the AQI labels match the EPA's own labels on all 1,061 saved readings;
+    - station NO₂ is in µg/m³;
+    - the WHO lines (10, 20, 30, 40) and Pakistan's 40 are annual NO₂ values;
+    - every number on the map and the school cards comes straight from the data files;
+    - the credits are complete.
+  - **Fixed:** eight places where the text said more than the data supports. The biggest was the Alerts page, which described a service that doesn't run yet and showed a made-up "1.4×".
+- **The map now fades into the dark map when zoomed out** (problem 51): a soft glow in the map's own colours, which fades away within 8 km past the edge. It isn't data, and the panel says so.
+- **The Urdu لاہور on the start screen** is a little stronger: 17% instead of 7%, still behind everything (problem 52).
+- **Added 1 check** that the glow surrounds the map and fades to nothing. **32 automatic checks** now.
+
 ---
 
 ## 5. Problems we hit, and how we fixed them
@@ -471,6 +488,39 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - *Why (first one):* a hidden table, which lets screen readers read the chart's numbers, still took up room. Hidden tables ignore the "1 pixel tall" trick that works for other hidden text.
 - *What we did:* the hidden table now sits in a hidden box; long names end in "…"; small place names wait until you zoom in.
 
+### Checking the website's claims
+
+**50. Some text on the website said more than the data supports.**
+- *What happened:* a check of every sentence and number found eight problems:
+  1. **The Alerts page described a service that doesn't exist yet** ("at 07:00 each day they get the outlook for their street"). Its example message had a made-up "1.4× the city average", made-up advice ("hold assembly indoors", "the evening peak"), and a made-up "Air improved after rain" message.
+  2. **"Reads it at every school gate".** We have 2,778 schools, not every school, and their positions are points, not gates.
+  3. **"Lahore right now" and "this hour"** stayed on screen even when the readings were hours old (for example, while the PC was off).
+  4. **"R² 0.91" on the Method page** is the score across all 11 hidden towns together. It mostly reflects getting each town's overall level right; inside Lahore alone the score is 0.51.
+  5. **"R² 0.98" on a made-up city** was the best of the three worlds; the other two scored 0.92 and 0.91.
+  6. **"Highest 10%" holds 298 schools, which is 10.7%.** Schools in the same 100 m square share one value, so a tie at the cut-off all goes into one group.
+  7. **"NO₂ in the whole air column".** The satellite measures the lower atmosphere (the troposphere), not the whole column.
+  8. **"Busy roads, buildings, people and night lights add NO₂"** sounded equally sure for all four. Only major roads and night-time light are clearly above zero (MODEL.md, step 3).
+  - Also, "measures NO₂ every afternoon": the satellite passes once a day at about 1:30 pm, and cloudy days give no reading.
+- *What we did:*
+  - **Alerts page:** now marked "planned, not running yet". The example message uses only real numbers: the live station average and highest station, and 1.35×, the map's median for a school in the highest 10%. The invented advice and message are gone.
+  - **Home page:** "reads it at 2,778 schools" (the number comes from the data file). The reading says "Lahore at the last update" when the readings are more than 3 hours old.
+  - **Map page:** "latest reading" instead of "this hour". A note under the tiers explains the 10.7%; it's worked out from the data, so it changes if the numbers do. "Lower atmosphere" instead of "whole air column".
+  - **Method page:** "a typical error of 10 µmol/m², and Lahore's average within about 5%" alongside the 0.91; "R² 0.91–0.98" for the made-up cities; "major roads and night-time activity matter most"; "once a day, at about 1:30 pm".
+- *Kept as it is:* the headline "Every school in Lahore breathes a different street" is a slogan, not a measurement. The smog you can wipe away on the start screen is decoration, and the Method page's picture is labelled "Illustration, not data".
+
+**51. Zoomed out, the street map was a box with hard edges.**
+- *What happened:* the street map covers a 53 × 57 km box around Lahore, ending at the Indian border. Zoomed out, that box stood out as a brownish rectangle against the black map, with straight edges on three sides and a jagged one along the border.
+- *Why not just fade the map's edges:* 75 schools are within 2 km of the box's edge, so fading inward would dim the colour under them.
+- *What we did:*
+  - `web_export.py` now also makes `halo.png` (25 KB): the street map blurred over about 2 km, carried past the edge, and fading to nothing within 8 km. It sits **under** the street map, so no real values change.
+  - It only shows when zoomed out, and fades away between zoom 11.5 and 13.5, before street level.
+  - **Past the edge it isn't data**, and the panel says so: "Past the edge of the mapped area the colours just fade out: there's no street map there."
+  - We didn't extend the map itself: no new data is loaded.
+
+**52. The Urdu لاہور on the start screen was barely visible.**
+- *Why:* it was drawn at 7% strength, under the smog effect.
+- *What we did:* 17%. It's readable through the smog, but still behind the headline and the map.
+
 ---
 
 ## 6. What the data tells us so far
@@ -527,9 +577,9 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/model_known_answer.py` | The known-answer test: a made-up city with a true street map we wrote ourselves. It checks that the model can recover it, and draws its picture. |
 | `scripts/ee_monthly.py` | Downloads the satellite's NO₂ and the midday wind for each month, November 2025 to November 2026 → `data/ee/monthly_punjab_1km.tif`. |
 | `scripts/model_monthly.py` | Runs the model again for each month and reads every school → `outputs/model/monthly.json`. |
-| `scripts/web_export.py` | Turns the model's results into the files the website loads → `space/static/data/model/` (two map pictures, the school list, the monthly values, and a small description). |
+| `scripts/web_export.py` | Turns the model's results into the files the website loads → `space/static/data/model/` (two map pictures, the soft glow around them, the school list, the monthly values, and a small description). |
 | `space/static/js/model.js` | The street map on the website: layers, streets and buildings when zoomed in, Sharpen slider, school dots, search bar, and the school card with its monthly chart. |
-| `tests/` | 31 automatic checks: the model's building blocks, the known-answer test, the website's data files, and the real Lahore results (where built). Run with `python -m pytest tests`. |
+| `tests/` | 32 automatic checks: the model's building blocks, the known-answer test, the website's data files, and the real Lahore results (where built). Run with `python -m pytest tests`. |
 | `.github/workflows/tests.yml` | Runs the automatic tests on GitHub whenever the model code or tests change. |
 | `docs/MODEL.md` | How the model works, in plain English. |
 | `space/` | The website: server (`app.py`), station reader (`epa.py`), and the front end (`static/`). |

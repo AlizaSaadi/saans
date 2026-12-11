@@ -61,8 +61,13 @@ export function createModel({ $, $$, esc, getMap, getPadding, reduced }) {
     const map = getMap();
     if (!map || !st.meta || !st.styleReady || map.getSource('model-street')) return;
     const before = map.getLayer('saans-buildings') ? 'saans-buildings' : undefined;
-    for (const [id, file, resampling] of [['model-satellite', st.meta.satellite, 'nearest'], ['model-street', st.meta.street, 'linear']]) {
-      map.addSource(id, { type: 'image', url: DATA + file, coordinates: st.meta.corners });
+    // The glow goes first, so it sits under both pictures: zoomed out, the map fades into the dark
+    // base map instead of stopping at a hard edge. Past the edge it's decoration, not data.
+    const halo = st.meta.halo;
+    const pics = [['model-satellite', st.meta.satellite, 'nearest', st.meta.corners], ['model-street', st.meta.street, 'linear', st.meta.corners]];
+    if (halo) pics.unshift(['model-halo', halo.file, 'linear', halo.corners]);
+    for (const [id, file, resampling, coordinates] of pics) {
+      map.addSource(id, { type: 'image', url: DATA + file, coordinates });
       map.addLayer({ id, type: 'raster', source: id, layout: { visibility: 'none' },
         paint: { 'raster-opacity': 0, 'raster-resampling': resampling, 'raster-fade-duration': 0 } }, before);
     }
@@ -184,6 +189,11 @@ export function createModel({ $, $$, esc, getMap, getPadding, reduced }) {
     const fade = (k) => ['interpolate', ['linear'], ['zoom'], 12, OPACITY * k, 15, 0.72 * k, 17, 0.62 * k];
     map.setPaintProperty('model-street', 'raster-opacity', fade(st.blend));
     map.setPaintProperty('model-satellite', 'raster-opacity', fade(1 - st.blend));
+    if (map.getLayer('model-halo')) {
+      // Only for the zoomed-out view; gone before street level, where the edge is off screen anyway.
+      map.setLayoutProperty('model-halo', 'visibility', vis(st.visible));
+      map.setPaintProperty('model-halo', 'raster-opacity', ['interpolate', ['linear'], ['zoom'], 11.5, 1, 13.5, 0]);
+    }
     for (const id of [...DETAIL, ...LABELS]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', vis(st.visible));
     // 3D buildings are for the other pages; on the map page they'd hide the data, so flat outlines instead.
     if (map.getLayer('saans-buildings')) map.setLayoutProperty('saans-buildings', 'visibility', vis(!st.visible));
@@ -204,7 +214,14 @@ export function createModel({ $, $$, esc, getMap, getPadding, reduced }) {
     const typ = $('#modelTypical');
     typ.style.left = `${(((m.typical_school - m.scale.min) / span) * 100).toFixed(1)}%`;
     typ.title = `Typical school: ${Math.round(m.typical_school)}`;
-    $('#schoolTotal').textContent = m.schools.toLocaleString('en-GB');
+    $$('[data-schools]').forEach((el) => { el.textContent = m.schools.toLocaleString('en-GB'); });
+    // Schools in the same 100 m square share a value, so a tie at a cut-off stays in one group,
+    // and the "10%" groups can come out a little bigger. Say so when it happens.
+    const share = (t) => (t.schools / m.schools) * 100;
+    const off = [m.tiers[0], m.tiers[m.tiers.length - 1]].filter((t) => Math.abs(share(t) - 10) >= 0.5);
+    $('#tierTies').textContent = off.length
+      ? ` Schools in the same 100 m square share a value, so ties at the cut-off put ${off.map((t) => `${share(t).toFixed(1)}% of schools in "${t.name}"`).join(' and ')}.`
+      : '';
     renderTiers();
   }
 

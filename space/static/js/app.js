@@ -280,6 +280,7 @@ function render() {
   const fresh = latest && Date.now() - toDate(latest) < FRESH_HOURS * 3600e3;
   const time = latest ? `${pkt(latest, !fresh)} PKT` : '';
   setPill(fresh ? 'live' : 'snapshot', fresh ? `Live · ${time}` : `Last update · ${time}`);
+  $('#readingLabel').textContent = fresh ? 'Lahore right now' : 'Lahore at the last update';
 
   // Home reading
   const aqis = st.map((s) => s.aqi).filter((v) => v != null);
@@ -299,9 +300,10 @@ function render() {
     `<span class="ticker-item" style="--c:${tierVar(s.no2)}"><span>${esc(s.name.replace(/,?\s*Lahore$/i, ''))}</span><b>${fmt(s.no2, 1)}</b></span>`).join('');
   $('#ticker').innerHTML = items + items;
 
-  // Alerts preview
+  // Alerts preview (live numbers only)
   $('#previewAqi').textContent = avg ?? '—';
   $('#previewCat').textContent = info.label.toLowerCase();
+  $('#previewTop').textContent = top ? `${top.name.replace(/,?\s*Lahore$/i, '')}, ${fmt(top.no2)} µg/m³` : '—';
 
   $('#stationWord').textContent = WORDS[st.length] || st.length;
   renderMarkers(st);
@@ -587,7 +589,12 @@ document.addEventListener('pointerleave', () => cursor.classList.remove('is-on')
 
 initMap();
 loadLive();
-model.load();
+model.load().then((ok) => {
+  if (!ok) return;
+  // The example alert uses the map's own number: the median "× typical" of the highest-10% schools.
+  const top = model.state.schools.filter((s) => s.tier === 3).map((s) => s.vs_typical).sort((a, b) => a - b);
+  if (top.length) $('#previewVs').textContent = top[Math.floor(top.length / 2)].toFixed(2);
+});
 setInterval(loadLive, 10 * 60 * 1000);
 
 (async () => {

@@ -246,7 +246,7 @@ What this tells us:
 
 ### Automatic tests
 
-The folder `tests/` holds 31 automatic checks (23 for the model, plus 8 that the website's files match it, including the monthly values). They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
+The folder `tests/` holds 32 automatic checks (23 for the model, plus 9 that the website's files match it, including the monthly values and the soft edge around the map). They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
 - **The building blocks:**
   - spreading never creates or loses NO₂;
   - blurring a sum equals summing the blurs (the reason the whole method works);

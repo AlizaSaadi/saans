@@ -261,6 +261,11 @@ Effort is in focused working days. **The minimum shippable product is Phases 0�
 > - The search moved out of the panel into a floating bar with the card under it (bottom sheet on phones); "/" shortcut; "Find a school" on the home page (problem 46).
 > - A month-by-month chart in the card, Nov 2025 – Nov 2026: `ee_monthly.py` (monthly NO₂ + ERA5-Land wind) → `model_monthly.py` (recipe refitted per month, winter blur kept) → `schools_monthly.json` (126 KB, lazy-loaded). Typical-school reference line, hover/focus values, hidden table for screen readers (problem 47).
 >
+> **Accuracy pass and polish (2026-12-12):**
+> - Every claim on the site checked against the model files, the station feed and the docs. Eight overstatements fixed, chiefly the Alerts page, which is now marked planned and uses only live and model numbers (PROJECT_LOG problem 50).
+> - `halo.png`: a soft glow under and around the street map, so that zoomed out it fades into the base map instead of ending in a hard box edge. It isn't data past the edge (problem 51).
+> - The Urdu watermark is a little stronger (problem 52).
+>
 > **Changed from the bullets below:**
 > - A blend slider instead of a swipe: the map is tilted, and a swipe would need two maps (PROJECT_LOG problem 43).
 > - Tier counts instead of threshold counts for schools, until calibration (problem 42).
