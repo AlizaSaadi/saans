@@ -159,7 +159,8 @@ smog-project/
 | Container | ci.yml | hadolint clean. Trivy: no HIGH/CRITICAL with an available fix |
 | Station data contract | stations.yml | Lat/lon inside the Punjab bounding box, NO₂ 0–1000 µg/m³, timestamp within the last 3 h, ≥ 50 stations present |
 | **Model: spatial CV** | model.yml | Leave-one-city-out R² beats the smoothed-satellite baseline. Spearman ρ vs Lahore stations ≥ 0.5 |
-| **Model: mass conservation** | model.yml | Seen through the satellite's measured blur and wind shift, the 100 m map matches the satellite within 2% in every 1 km cell. (Not a plain 1 km block average: the satellite's 1 km value is a ~5 km blur. See PROJECT_LOG problem 35.) |
+| **Model: mass conservation** | model.yml, tests.yml | Seen through the satellite's measured blur and wind shift, the 100 m map keeps the satellite's total within 0.5%, and the typical 1 km cell is within 1%. (Not a plain 1 km block average, because the satellite's 1 km value is a ~5 km blur: PROJECT_LOG problem 35. Not "every cell within 2%", because satellite noise makes even the true map fail that: problem 40.) |
+| **Model: known answer** | tests.yml | In a made-up city with a known 100 m truth: R² ≥ 0.95 with the model's assumptions right, ≥ 0.85 with them wrong, and no roads painted on when roads add nothing |
 | **Model: outputs** | model.yml | Raster covers the Lahore box, < 5% nodata, values within the station range ± 50%. Every school has an estimate and an interval |
 | Alerts safety | alerts.yml | No send on stale data, unconfirmed address, or within the cooldown. Dry-run output is reviewed on PRs |
 
@@ -221,7 +222,8 @@ Effort is in focused working days. **The minimum shippable product is Phases 0�
 > - **Uncertainty:** 100 versions (block-bootstrap recipes × spreading distance 75–300 m), giving the 5/50/95% values.
 > - **Gates:**
 >   - Leave-one-city-out R² 0.91 against 0.07 for the fill-from-surroundings baseline ✅.
->   - Satellite agreement: 1.9% max ✅.
+>   - Satellite agreement ✅: total kept within 0.01%, typical cell 0.4%. The gate was changed from "every cell within 2%", which even the true map fails in the known-answer test because of satellite noise (PROJECT_LOG problem 40).
+>   - Known-answer test (a made-up city with a known 100 m truth) ✅: R² 0.98 with the assumptions right, 0.92 with them wrong; no roads invented when roads add nothing. 23 automatic tests run on GitHub (`.github/workflows/tests.yml`).
 >   - Every school has an estimate and an interval ✅; no nodata on the Pakistan side ✅.
 >   - Spearman against Lahore stations: 0.73, with the satellite alone at 0.25 ✅. Provisional: 11 stations, about 13 hourly readings each; stuck or always-zero sensors are left out automatically.
 > - **Not done yet:**

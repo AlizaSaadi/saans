@@ -2,7 +2,7 @@
 
 Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street map. It estimates exposure at every school, shows live Punjab EPA station readings, and will send opt-in morning air briefs to schools.
 
-**Website: [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/)**
+**Website: [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/)** · [![Tests](https://github.com/AlizaSaadi/saans/actions/workflows/tests.yml/badge.svg)](https://github.com/AlizaSaadi/saans/actions/workflows/tests.yml)
 
 > Independent project. Not an official air-quality advisory.
 
@@ -19,6 +19,7 @@ Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street ma
 | [`space/`](space/) | Also a small FastAPI server and Dockerfile, for local use or a paid Hugging Face Space |
 | [`jobs/`](jobs/) | Station archiver: runs twice an hour on the owner's PC, plus the daily check (`phone_setup.sh` is for a spare phone, not in use) |
 | [`scripts/`](scripts/) | Data steps (satellite and land data from Earth Engine, roads from OpenStreetMap, schools, preview maps) and the model (`model_*.py`) |
+| [`tests/`](tests/) | Automatic checks of the model, including a made-up city with a known answer. They run on GitHub after every change |
 | [`docs/`](docs/) | Log, model, plan and data documentation |
 | `data/`, `outputs/` | Built data and preview images (not in git; rebuild with the scripts) |
 
@@ -53,7 +54,17 @@ python scripts/preview_osm.py
 python scripts/model_fit.py           # ~1.5 minutes: learn and test the recipe -> outputs/model/fit.json
 python scripts/model_map.py           # seconds: 100 m Lahore map + every school -> outputs/model/
 python scripts/model_figures.py       # the pictures in docs/MODEL.md -> docs/img/
+python scripts/model_known_answer.py  # ~10 seconds: made-up city test -> docs/img/
 ```
+
+## Run the tests
+
+```bash
+pip install -r tests/requirements.txt
+python -m pytest tests
+```
+
+The building-block tests and the known-answer test need no data. The checks on the real Lahore results run only where `outputs/model/` has been built.
 
 ## Data credits
 

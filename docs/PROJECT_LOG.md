@@ -63,7 +63,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 | **3. Find the schools** | Build one list of every school we can find, from three sources, without counting any school twice. | ✅ Done |
 | **4. Learn** | Learn a simple recipe (a sum, every number zero or more) for how the clues explain the satellite's NO₂. We train on all of central Punjab at 1 km, not just Lahore, so it sees many towns. We blur the clues the way the satellite is blurred (measured from the data: 5 km for local NO₂, 20 km for regional haze, seen 6 km downwind), to compare like with like. | ✅ Done |
 | **5. Sharpen** | Apply the recipe to the 100 m clues over Lahore, spreading street-level NO₂ over about 150 m. Only the "made nearby" part is sharpened; background and regional haze stay smooth. | ✅ Done |
-| **6. Stay honest** | The smooth part is taken straight from the satellite, so the satellite, looking at our map, sees what it really saw (within 1.9%). The sharp map moves NO₂ around inside the blur, but can't invent or lose any. | ✅ Done |
+| **6. Stay honest** | The smooth part is taken straight from the satellite, so the satellite, looking at our map, sees what it really saw: total kept within 0.01%, typical square within 0.4%. The sharp map moves NO₂ around inside the blur, but can't invent or lose any. | ✅ Done |
 | **7. Translate** | Compare with ground stations to turn satellite units into µg/m³, the air people breathe. Needs a few weeks of station readings and the satellite for the same weeks. | ⏳ Waiting for station data |
 | **8. Read at schools** | For every school: a best estimate, a low–high range, and its rank against other Lahore schools. Comparing with WHO's 10 and the 20, 30 and 40 targets waits for step 7. | ✅ Done (ranks); ⏳ µg/m³ |
 | **9. Test** | Leave-one-city-out test: R² 0.91 against 0.07 for filling the hole from the countryside. First station check: the street map ranks 11 Lahore stations far better than the satellite alone (ρ 0.73 vs 0.25), from only hours of readings. | ✅ Done; repeat with more station data |
@@ -112,7 +112,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - **Measured the satellite's blur from the data.** Local NO₂ is seen through about a 5 km blur, and regional haze through about 20 km. The satellite sees NO₂ about 6 km downwind of where it's made, because the midday wind blows towards the east-south-east (problem 33).
 - **Learned the recipe on 39,075 squares of 1 km across central Punjab.** Major roads and night-time activity clearly add NO₂. Local residential streets add none. Look-alike clues share the credit through a "ridge" setting (problem 34).
 - **Fair test (leave one city out):** hiding each of 11 towns and predicting it from the rest gives R² **0.91**. Filling the hole from the countryside gives 0.07, and a random forest 0.63. Lahore, hidden completely, came out within about 5% of its true average.
-- **Drew Lahore at 100 m**, kept to the satellite: seen the satellite's way, the map matches it within 1.9% (problem 35). Made it 100 times to get an uncertainty range.
+- **Drew Lahore at 100 m**, kept to the satellite: seen the satellite's way, the map matches it within 1.9% in its worst square (problem 35; this check was later improved, problem 40). Made it 100 times to get an uncertainty range.
 - **Scored all 2,778 schools.** Schools within 100 m of a major road average about a third more NO₂ than schools 500 m or more away.
 - **First station check:** the street map ranks 12 Lahore stations much better than the satellite alone (ρ 0.76 against 0.30). That's from only about 11 hours of readings, so it's a first look. (Updated the same evening after the archive check below: 11 stations, ρ 0.73 against 0.25.)
 - **Turning satellite units into µg/m³ has to wait** for a few weeks of station readings (problem 36).
@@ -124,6 +124,15 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - **But hours are lost while the PC sleeps** (problem 37). The PC slept from 01:29 to 07:16 and from 16:34 to 23:00.
 - **Some sensors look broken** (problem 38). Barki Road is stuck at about 23 µg/m³, Gujrat and Muzaffargarh always read 0, and GT Road reads oddly low. The model's station check now leaves out stuck and always-zero sensors automatically: 11 Lahore stations, ρ 0.73 for the street map against 0.25 for the satellite alone.
 - **The daily GitHub check didn't run on its schedule** (problem 39).
+- **The owner decided to accept the gaps** while the PC sleeps, as long as the midday hours are covered.
+
+### Testing the model (11 December 2026, night)
+- **Built a known-answer test** (`scripts/model_known_answer.py`). It's a made-up 100 × 100 km region whose true street-level NO₂ we wrote ourselves. We blur it the way the satellite would and let the model sharpen it back, using the same code as for Lahore. Results against the true 100 m map:
+  - **A. The world works as the model assumes:** R² **0.98**, against 0.41 for the satellite alone. It found the satellite's blur exactly.
+  - **B. NO₂ spreads twice as far, plus 25 hidden kilns:** R² **0.92**, against 0.42. It overstates roadside NO₂ by about 15%.
+  - **C. Roads add nothing:** the map stays within 3% of the satellite on major roads. It doesn't invent roads.
+- **The test changed one check** (problem 40) and **softened one claim** (problem 41).
+- **Added 23 automatic tests** (`tests/`) and a GitHub workflow that runs them after every change to the model (`.github/workflows/tests.yml`). We broke the model on purpose twice, and the tests caught both mistakes.
 
 ---
 
@@ -328,7 +337,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
   - let the task wake the PC (more battery use, and a laptop waking in a bag);
   - move the job to a spare device.
   
-  These change the PC's own settings, so they're the owner's call.
+  These change the PC's own settings, so they're the owner's call. **The owner chose to accept the gaps** (11 December 2026). The midday hours matter most, and they're covered whenever the PC is on in the daytime.
 
 **38. Some station sensors look broken.**
 - *What happened:*
@@ -345,7 +354,25 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 **39. The daily GitHub check didn't run on its schedule.**
 - *What happened:* the check should run every day at 15:45 PKT. On 11 December it didn't run at all; the only run on record is the manual test from 10 December.
 - *Why:* GitHub doesn't guarantee scheduled runs. Its documentation says they can be delayed or dropped when its servers are busy, and the first scheduled run of a new workflow is known to be unreliable. The workflow is switched on, and its schedule is correct.
-- *What we did:* left it as it is for now, and will look for a run after 15:45 PKT on 12 December. If it misses again, we'll save the workflow file again (that makes GitHub register the schedule afresh). Meanwhile, the website itself shows "Last update" instead of "Live" when the readings are more than 3 hours old.
+- *What we did:* left it as it is for now, and will look for a run after 15:45 PKT on 12 December.
+
+### Testing the model
+
+**40. The "every square within 2% of the satellite" check was the wrong check.**
+- *What happened:* in the known-answer test, the model's worst 1 km square was 2.7–4.9% off the satellite, so it failed the plan's 2% rule. Lahore had passed at 1.9%, only just.
+- *Why:*
+  - The satellite's readings carry a little random noise, so single squares wobble by a few percent.
+  - The **true** map of the made-up city is 5–10% off the satellite in its worst square. A rule the right answer fails is a broken rule.
+  - We tried adding correction rounds to force every square to match. Each round copied more noise onto the map and moved it **further from the truth**: in the "roads don't matter" world, R² fell from 0.91 to 0.78.
+- *What we did:*
+  - Kept the plain fill, with no correction rounds.
+  - Changed the check to what "invents or loses nothing" really means: **the total stays within 0.5%, and a typical square within 1%.** Lahore: total within 0.01%, typical square 0.4%.
+  - The worst square is still reported, but as information, not as pass/fail.
+
+**41. The recipe's individual numbers are less reliable than the map.**
+- *What happened:* in the made-up city, the model's map was almost perfect (R² 0.98), but it split the credit between look-alike clues differently from the truth. Built-up land got 22 instead of 5, and local streets got 0.8 instead of 0.
+- *Why:* once blurred, built-up land, residents, local streets and night-time light are almost the same map. Many different splits give nearly the same map.
+- *What we did:* softened the wording in MODEL.md and this log. "Which clue gets how much" is a rough guide. Only major roads and night-time light are clearly above zero in every refit. The map and the school ranking are the reliable results. If it misses again, we'll save the workflow file again (that makes GitHub register the schedule afresh). Meanwhile, the website itself shows "Last update" instead of "Live" when the readings are more than 3 hours old.
 
 ---
 
@@ -371,7 +398,7 @@ These are early numbers from the inputs, before the model is built.
 
 **From the model (11 December 2026; details in [MODEL.md](MODEL.md)):**
 - **Only about a third of central Lahore's NO₂ is made right there.** Of what the satellite sees: 36% is made nearby, 44% is regional haze over the whole area, 14% is background air from elsewhere, and 5% isn't explained by our clues (brick kilns and factories, for example).
-- **Busy roads and night-time activity drive local NO₂; small residential streets don't.** That's true across all 200 refits of the recipe.
+- **Busy roads and night-time activity clearly drive local NO₂.** Small residential streets get zero in all 200 refits of the recipe. The known-answer test shows that the split between look-alike clues is only a rough guide, though; the map itself is the reliable part (problem 41).
 - **The satellite smears roadside NO₂ over whole neighbourhoods.** On major roads, the street map is 46% above the satellite's value; more than 1 km from one, it's 10% below.
 - **Schools on main roads get about a third more NO₂.** Schools within 100 m of a major road average 210 µmol/m², against 157 for schools 500 m or more away.
 - **Private schools sit higher than government schools** (median 190 against 162), probably because private schools cluster on commercial main roads.
@@ -395,6 +422,9 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/model_fit.py` | Measures the satellite's blur, runs the fair test, learns the final recipe and its 200 refits → `outputs/model/fit.json`. |
 | `scripts/model_map.py` | Draws the 100 m Lahore map (100 versions), checks it against the satellite and the stations, scores every school → `outputs/model/`. |
 | `scripts/model_figures.py` | Draws the two model pictures → `docs/img/`. |
+| `scripts/model_known_answer.py` | The known-answer test: a made-up city with a true street map we wrote ourselves. It checks that the model can recover it, and draws its picture. |
+| `tests/` | 23 automatic checks of the model: the building blocks, the known-answer test, and the real Lahore results (where built). Run with `python -m pytest tests`. |
+| `.github/workflows/tests.yml` | Runs the automatic tests on GitHub whenever the model code or tests change. |
 | `docs/MODEL.md` | How the model works, in plain English. |
 | `space/` | The website: server (`app.py`), station reader (`epa.py`), and the front end (`static/`). |
 | `jobs/archive_stations.py` | The station archiver: saves every new station reading to `stations/YYYY/MM/DD/HHMM.csv`, and the current readings to `latest.json`. |
@@ -455,5 +485,5 @@ How to rebuild everything is in the main [README](../README.md).
 1. **Keep the station archive growing.** It's running on this PC. Keep the PC on around midday when possible. Check on 12 December that GitHub's daily check ran (problem 39).
 2. **Translate to µg/m³** once the archive has a few weeks: pull the satellite for the same weeks and fit the link (section 3, step 7). Then repeat the station check with weeks of data.
 3. **Put the model on the website:** sharp map, school search, before/after slider.
-4. **Set up the code properly:** automatic tests. (The git repository, the separate Python environment and the live website are done.)
+4. **Set up the code properly:** automatic tests for the website and the archiver. (The model's automatic tests, the git repository, the separate Python environment and the live website are done.)
 5. **Optional:** morning air alerts for schools.

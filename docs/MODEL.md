@@ -1,6 +1,6 @@
 # How the Saans model works (in plain English)
 
-This page explains how Saans turns a blurry satellite picture of NO₂ into a 100 m street map of Lahore, and how it scores every school. It is written for someone new to all of this. The code is in `scripts/model_common.py`, `model_fit.py`, `model_map.py` and `model_figures.py`.
+This page explains how Saans turns a blurry satellite picture of NO₂ into a 100 m street map of Lahore, and how it scores every school. It is written for someone new to all of this. The code is in `scripts/model_common.py`, `model_fit.py`, `model_map.py`, `model_figures.py` and `model_known_answer.py`, and the automatic tests are in `tests/`.
 
 First version: 11 December 2026.
 
@@ -32,6 +32,8 @@ First version: 11 December 2026.
 | **R²** | How well a guess matches the truth, from 0 (no better than the average) to 1 (perfect). It can go below 0 when a guess is worse than just using the average. |
 | **ρ (rho)** | Rank agreement: do two lists put places in the same order? 1 = same order, 0 = no relation. |
 | **Fair test** | "Leave one city out": hide a whole city, learn from the rest, then predict the hidden city. |
+| **Known-answer test** | Make up a city whose true street-level NO₂ we know, blur it like the satellite, and see if the model can recover the truth. |
+| **Automatic tests** | Small programs that check the model still does what it should. They run by themselves on GitHub after every change. |
 
 ---
 
@@ -96,7 +98,11 @@ We learn the recipe from **39,075 squares of 1 km across central Punjab**: Lahor
 | Residents | A little, not sure | 0.04 (0–0.09) per person per 100 m square |
 | Local residential streets | **No** | 0 in all 200 refits |
 
-**Local streets get zero, and that is a finding, not a glitch.** Punjab's villages are full of small lanes that carry little traffic. The satellite says lane density isn't what drives NO₂; busy roads and activity are.
+**Read the individual numbers with care.** Local streets get zero in every refit. That fits Punjab, whose villages are full of small lanes carrying little traffic. But the known-answer test (section 5) shows a limit:
+- When we built a city ourselves, the model drew its map almost perfectly, yet split the credit between look-alike clues differently from the truth.
+- It gave built-up land 22 instead of 5, and local streets 0.8 instead of 0.
+
+So the map is reliable, but "which clue gets how much" is only a rough guide. Only major roads and night-time light are clearly above zero in every refit.
 
 **Where central Lahore's NO₂ comes from** (within 12 km of the centre; satellite average 150 µmol/m²):
 
@@ -140,8 +146,10 @@ For each 100 m square of Lahore:
 
 ### Step 6. Staying honest: does the map still agree with the satellite?
 
-We take the finished 100 m map, look at it the way the satellite does (same blur, same downwind shift), and compare with what the satellite really measured:
-- **Largest difference anywhere: 1.9%. Average: 0.4%,** over 2,664 squares of 1 km. The plan's limit was 2%.
+We take the finished 100 m map, look at it the way the satellite does (same blur, same downwind shift), and compare with what the satellite really measured, over 2,664 squares of 1 km:
+- **Total NO₂: kept within 0.01%** (limit: 0.5%). The map doesn't invent or lose any NO₂.
+- **A typical square: within 0.4%** (limit: 1%). The map stays close to the satellite.
+- The single worst square is 1.9% off. That's not a pass/fail rule, for a reason the known-answer test found (section 5): the satellite's readings carry a little random noise. Even the *true* map of a made-up city is 5–10% off the satellite in its worst square. Forcing every square to match exactly just copies that noise onto the map.
 
 A note on why we compare this way:
 - If you simply average the 100 m map back to 1 km, it differs from the satellite's 1 km values by 17% on average. That is expected, and it's fine.
@@ -184,7 +192,64 @@ The real test of sharpening is the ground stations, because only they measure at
 
 ---
 
-## 5. What the map shows
+## 5. Testing the model
+
+The fair test (step 4) checks the recipe at the satellite's own blurry scale. The station check (step 9) has only hours of data. Neither checks the thing we care most about, the **100 m detail**, because no street-level truth map of Lahore exists. So we made one up.
+
+### The known-answer test
+
+`scripts/model_known_answer.py` builds a made-up region of 100 × 100 km:
+- a city, eight towns, long roads, a ring road, shorter roads, village lanes, buildings, residents and night-time lights;
+- a true street-level NO₂ map for it, which we wrote ourselves.
+
+Then it blurs that truth exactly the way the satellite would, adds the satellite's kind of noise, and gives the model **only the blurry version**. The model runs exactly the same code as for Lahore. Then we compare its 100 m map of the 30 × 30 km city with the truth.
+
+We built three different worlds:
+
+| World | What's different | Match with the true 100 m map (R²) | Ranking of 2,000 "schools" (ρ) | On major roads, vs the truth |
+|---|---|---|---|---|
+| **A. Assumptions right** | The world works the way the model assumes | model **0.98**, satellite alone 0.41 | model **0.99**, satellite 0.61 | model +2%, satellite −32% |
+| **B. Assumptions wrong** | NO₂ spreads 300 m (the model assumes 150 m), 25 hidden brick kilns, a noisier satellite | model **0.92**, satellite alone 0.42 | model **0.96**, satellite 0.61 | model +15%, satellite −23% |
+| **C. Roads don't matter** | No local NO₂ at all: only background and regional haze | model 0.91, satellite alone 0.85 | model 0.87, satellite 0.84 | model +3% |
+
+![Known-answer test: the true map we wrote, what the satellite shows, and what the model draws, for three made-up worlds](img/model_known_answer.png)
+
+What this tells us:
+- **The model really can recover street-level detail it never saw.** In world A it measured the satellite's blur exactly (5 km, 20 km, 6 km downwind) and drew a near-perfect map. The satellite alone gets roadside NO₂ about a third too low.
+- **It still works when its assumptions are wrong,** as they surely are in Lahore. In world B it overstates roadside NO₂ by about 15%, because it spreads NO₂ less widely than the truth does. The hidden kilns stay blurry: the model can only sharpen what its clues know about.
+- **It doesn't invent roads.** In world C, where roads add nothing, the map sits only 3% above the satellite on major roads, against 56% in world A.
+- **The individual numbers in the recipe are only a rough guide** (see step 3). The map comes out right even when look-alike clues split the credit differently from the truth.
+- **It changed one of our checks.**
+  - The plan said every 1 km square of the map must match the satellite within 2%. But even the true map fails that (worst square 5–10% off), because of the satellite's noise.
+  - We tried adding correction rounds to force a match. Each round made the map *worse* against the truth: in world C, R² went from 0.91 down to 0.78.
+  - So the check is now: **the total stays within 0.5%, and a typical square within 1%.** That's what "invents or loses nothing" really means (step 6).
+
+### Automatic tests
+
+The folder `tests/` holds 23 automatic checks. They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
+- **The building blocks:**
+  - spreading never creates or loses NO₂;
+  - blurring a sum equals summing the blurs (the reason the whole method works);
+  - the satellite sees NO₂ downwind;
+  - the fit finds a known recipe and never goes below zero;
+  - look-alike clues share credit;
+  - broken sensors are recognised;
+  - a flat satellite with no sources gives a flat map.
+- **The known-answer test:** worlds A, B and C must keep doing at least as well as described above, with a safety margin.
+- **The real Lahore results** (only where they've been built, so not on GitHub):
+  - the recipe has no negative numbers;
+  - the fair test beats the shortcut and the random forest;
+  - the totals are kept;
+  - every school has an estimate inside its range;
+  - the street map ranks the stations better than the satellite.
+
+**The tests catch real mistakes.** We broke the model on purpose, in two ways:
+- making spreading create NO₂ out of nothing, which failed 6 tests;
+- dropping the wind shift, which failed 3 tests.
+
+---
+
+## 6. What the map shows
 
 - **Sharpening moves NO₂ onto the roads.** On major roads, the street map is **46% above** what the satellite showed. More than 1 km from one, it's **10% below**. The satellite had smeared roadside NO₂ over whole neighbourhoods.
 - **The range widens** from 60–179 (satellite) to 59–240 (street map), so busy junctions and the Walled City stand out.
@@ -194,7 +259,7 @@ The real test of sharpening is the ground stations, because only they measure at
 
 ---
 
-## 6. What the model can't tell you yet
+## 7. What the model can't tell you yet
 
 - **The numbers are still in satellite units (µmol/m²), not the µg/m³ you breathe.**
   - Translating needs ground-station averages from the same weeks as the satellite. The station archive only started on 10 December 2026, and the EPA keeps no public history.
@@ -208,7 +273,7 @@ The real test of sharpening is the ground stations, because only they measure at
 
 ---
 
-## 7. What's next
+## 8. What's next
 
 1. **Translate to µg/m³.**
    - Once the station archive has a few weeks of readings, get the satellite's NO₂ for the same weeks.
@@ -219,12 +284,14 @@ The real test of sharpening is the ground stations, because only they measure at
 
 ---
 
-## 8. How to run it
+## 9. How to run it
 
 ```bash
-python scripts/model_fit.py       # ~1.5 minutes: measure the blur, fair test, final recipe -> outputs/model/fit.json
-python scripts/model_map.py       # seconds: 100 m map, schools, checks -> outputs/model/
-python scripts/model_figures.py   # the two pictures on this page -> docs/img/
+python scripts/model_fit.py            # ~1.5 minutes: measure the blur, fair test, final recipe -> outputs/model/fit.json
+python scripts/model_map.py            # seconds: 100 m map, schools, checks -> outputs/model/
+python scripts/model_figures.py        # the maps and test pictures on this page -> docs/img/
+python scripts/model_known_answer.py   # ~10 seconds: the made-up city test and its picture
+python -m pytest tests                 # ~10 seconds: all automatic checks
 ```
 
 They need the inputs from the data steps in the [README](../README.md#rebuild-the-data), plus `scikit-learn` (only for the random-forest comparison). The station check reads `archive/`, this PC's copy of the `station-archive` branch; without it, that check is skipped.

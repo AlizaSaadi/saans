@@ -36,6 +36,11 @@ from grids import CRS, block_mean
 MEMBERS = 100
 LENGTHS_M = [75, 106, 150, 212, 300]          # how far street-level NO2 spreads (central: 150 m)
 CENTRAL_M = 150
+# Correction rounds when filling in the smooth part. The known-answer test (model_known_answer.py)
+# showed that each round copies more of the satellite's noise onto the map and moves it away from
+# the truth, so none are used.
+FILL_ROUNDS = 0
+TOTAL_LIMIT, TYPICAL_LIMIT = 0.005, 0.01      # satellite agreement: whole-area total, typical 1 km cell
 NODATA = -9999.0
 ARCHIVE = mc.ROOT / "archive" / "stations"     # git worktree of the station-archive branch
 
@@ -43,9 +48,11 @@ ARCHIVE = mc.ROOT / "archive" / "stations"     # git worktree of the station-arc
 class Sharpener:
     """Turns a recipe into a 100 m Lahore map that still agrees with the satellite."""
 
-    def __init__(self, fit: dict):
-        self.P, self.pg = mc.punjab()
-        self.L, self.lg = mc.lahore()
+    def __init__(self, fit: dict, coarse=None, fine=None):
+        """coarse/fine: (layers, grid) for the 1 km region and the 100 m city.
+        They default to central Punjab and Lahore; the known-answer test passes a made-up world."""
+        self.P, self.pg = coarse or mc.punjab()
+        self.L, self.lg = fine or mc.lahore()
         b = fit["blur"]
         self.blur = mc.Blur(b["local_km"], b["regional_km"], b["shift_km"], tuple(b["wind_towards"]))
         self.local_idx = [fit["names"].index(f"local:{s}") for s in mc.SOURCES]
@@ -64,15 +71,28 @@ class Sharpener:
     def lahore_1km(self, arr: np.ndarray) -> np.ndarray:
         return arr[self.r0:self.r0 + self.h1, self.c0:self.c0 + self.w1]
 
-    def make(self, coef, length_m: float):
-        """(map at 100 m, local part at 100 m, smooth part at 1 km) for one recipe."""
+    def fill_smooth(self, smooth1: np.ndarray, rounds: int) -> np.ndarray:
+        """Fill the smooth 1 km part in smoothly at 100 m, keeping each 1 km block's average.
+
+        A straight-line (bilinear) fill alone doesn't keep block averages exactly. Each round
+        measures what each block is still missing and fills that in too.
+        """
+        smooth100 = ndimage.map_coordinates(smooth1, self.coords, order=1, mode="nearest")
+        for _ in range(rounds):
+            missing = np.zeros_like(smooth1)
+            self.lahore_1km(missing)[:] = self.lahore_1km(smooth1) - block_mean(smooth100, 10)
+            smooth100 += ndimage.map_coordinates(missing, self.coords, order=1, mode="nearest")
+        return smooth100
+
+    def make(self, coef, length_m: float, rounds: int | None = None):
+        """(map at 100 m, local part at 100 m, smooth part at 1 km, local part at 1 km) for one recipe."""
         c = np.asarray(coef)[self.local_idx]
         local100 = np.tensordot(c, self.spread[length_m], axes=1)
         local1 = sum(ci * self.P[s] for ci, s in zip(c, mc.SOURCES))
         self.lahore_1km(local1)[:] = block_mean(local100, 10)          # same numbers at both scales
         seen = mc.satellite_view(local1, self.blur.local_km, self.blur.shift_km, self.blur.wind)
         smooth1 = self.P["no2_col"] - seen
-        smooth100 = ndimage.map_coordinates(smooth1, self.coords, order=1, mode="nearest")
+        smooth100 = self.fill_smooth(smooth1, FILL_ROUNDS if rounds is None else rounds)
         return local100 + smooth100, local100, smooth1, local1
 
 
@@ -136,9 +156,14 @@ def main() -> None:
     sat1 = sh.lahore_1km(sh.P["no2_col"])
     inside = (block_mean(L["osm_covered"], 10) >= 0.99)
     err = np.abs(seen - sat1)[inside] / sat1[inside]
+    total = float(seen[inside].sum() / sat1[inside].sum() - 1)
     naive = np.abs(block_mean(central, 10) - sat1)[inside] / sat1[inside]
-    print(f"\nCheck 1. Seen like the satellite, the map matches it within {err.max():.2%} "
-          f"(average {err.mean():.2%}) in {inside.sum()} 1 km cells.")
+    agree_ok = abs(total) <= TOTAL_LIMIT and err.mean() <= TYPICAL_LIMIT
+    print(f"\nCheck 1. Seen like the satellite, over {inside.sum()} 1 km cells: total NO2 kept within {total:+.3%} "
+          f"(limit ±{TOTAL_LIMIT:.1%}), typical cell {err.mean():.2%} (limit {TYPICAL_LIMIT:.0%}), "
+          f"worst cell {err.max():.2%}. {'PASS' if agree_ok else 'FAIL'}")
+    print(f"         (The worst cell isn't a pass/fail rule: the satellite's own noise moves single cells by a few %;\n"
+          f"          in the known-answer test even the true map is 5–10% off in its worst cell.)")
     print(f"         (A plain 1 km average of the map differs from the satellite cell by {naive.mean():.0%} "
           f"on average, max {naive.max():.0%}: expected, the satellite cell is a ~5 km blur.)")
 
@@ -258,9 +283,10 @@ def main() -> None:
     nodata_pk = float(np.mean(~np.isfinite(p50[pakistan])))
     mc.save_json(mc.OUT / "map_check.json", {
         "members": MEMBERS, "spread_lengths_m": LENGTHS_M, "central_spread_m": CENTRAL_M,
-        "satellite_agreement": {"cells_1km": int(inside.sum()), "max_rel_error": round(float(err.max()), 4),
-                                "mean_rel_error": round(float(err.mean()), 4), "gate": "max < 2%",
-                                "passed": bool(err.max() < 0.02)},
+        "satellite_agreement": {"cells_1km": int(inside.sum()), "total_rel_error": round(total, 5),
+                                "mean_rel_error": round(float(err.mean()), 4), "max_rel_error": round(float(err.max()), 4),
+                                "gate": f"|total| <= {TOTAL_LIMIT:.1%} and typical cell <= {TYPICAL_LIMIT:.0%}",
+                                "passed": bool(agree_ok)},
         "coverage": {"box_share_pakistan": round(float(pakistan.mean()), 3), "nodata_in_pakistan": round(nodata_pk, 4),
                      "min_value": round(float(np.nanmin(p5)), 2)},
         "schools": {"with_estimate": len(rows_out), "total": len(schools), "typical": round(typical, 1),
