@@ -1,0 +1,4 @@
+station_id,station_name,district,city,latitude,longitude,timestamp,aqi,aqi_category,major_pollutant,pm25,pm10,no2,so2,co,o3,temperature,humidity,wind_speed,wind_direction,pollutant_flags,qa_removed,fetched_utc
+10,DHQ Sheikhupura,Sheikhupura,Sheikhupura,31.71190727,73.97887263,2026-12-11T19:00:00.000000Z,374,Very Unhealthy,PM10,227.66,523.42,8.26,36.75,7.77,2.53,12.95,95.85,0.09,233.78,,,2026-12-11T19:47:04+00:00
+15,Shahdara,Lahore,Lahore,31.63812639,74.28518245,2026-12-11T19:00:00.000000Z,282,Unhealthy,PM25,231.36,318.03,229.93,13.23,4.72,3.62,13.58,95.53,0.15,267.89,,,2026-12-11T19:47:04+00:00
+23,Punjab University,Lahore,Lahore,31.47965946,74.26608654,2026-12-11T19:00:00.000000Z,243,Unhealthy,PM25,192.25,391.22,36.46,10.81,7.62,2.95,24.85,0.00,0.61,240.23,,,2026-12-11T19:47:04+00:00
