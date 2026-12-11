@@ -172,11 +172,15 @@ All **2,778 schools** have an estimate. For each one, `outputs/model/schools_no2
 
 ### Step 9. A first check against ground stations
 
-The real test of sharpening is the ground stations, because only they measure at street level. We have only **about 11 hourly readings per station so far**, from this winter (the satellite map is last winter). So this is a first look, not proof:
+The real test of sharpening is the ground stations, because only they measure at street level. We have only **about 13 hourly readings per station so far**, from this winter (the satellite map is last winter). So this is a first look, not proof:
 
-- **Rank agreement with 12 Lahore stations:** street map **ρ = 0.76**; satellite alone **ρ = 0.30**.
-- **Multan Road is the clearest example.** The satellite rates it low (108), but the station there reads the third-highest NO₂ in Lahore. The street map moves it up (243), because the station sits on a major road.
-- **GT Road reads oddly low** (6.5 µg/m³, the lowest of all, on one of the busiest roads). It looks like a sensor problem, and we'll watch it as readings build up.
+- **Rank agreement with 11 Lahore stations:** street map **ρ = 0.73**; satellite alone **ρ = 0.25**.
+- **Multan Road is the clearest example.** The satellite rates it low (108), but the station there reads the second-highest NO₂ in Lahore. The street map moves it up (243), because the station sits on a major road.
+- **Broken sensors are left out automatically.** A station is left out if its NO₂ is always zero, or hardly changes (by less than 0.5 µg/m³) over at least 6 hours.
+  - That rule removes **Barki Road**, whose reading stays between 22.7 and 23.0 hour after hour, while every other station moves a lot.
+  - The archive still keeps every raw reading; the screening happens only when the readings are used.
+- **GT Road reads oddly low** (about 7 µg/m³, the lowest in Lahore, on one of the busiest roads). Its readings do move, so the rule keeps it. We don't drop a station just because it disagrees with the model.
+- **The result doesn't hinge on the odd sensors.** We tried it with and without Barki Road and GT Road, and with all hours or midday hours only (when the satellite passes). In every version, the street map ranked the stations better than the satellite alone (ρ 0.74–0.95, against 0.21–0.72).
 
 ---
 

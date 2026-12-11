@@ -223,7 +223,7 @@ Effort is in focused working days. **The minimum shippable product is Phases 0�
 >   - Leave-one-city-out R² 0.91 against 0.07 for the fill-from-surroundings baseline ✅.
 >   - Satellite agreement: 1.9% max ✅.
 >   - Every school has an estimate and an interval ✅; no nodata on the Pakistan side ✅.
->   - Spearman against Lahore stations: 0.76, with the satellite alone at 0.30 ✅. Provisional: only about 11 hourly readings per station.
+>   - Spearman against Lahore stations: 0.73, with the satellite alone at 0.25 ✅. Provisional: 11 stations, about 13 hourly readings each; stuck or always-zero sensors are left out automatically.
 > - **Not done yet:**
 >   - Calibration to µg/m³, and P(> 10/20/30/40 µg/m³), wait for weeks of station data plus TROPOMI for the same weeks.
 >   - The "values within the station range ± 50%" gate waits for calibration too.

@@ -66,7 +66,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 | **6. Stay honest** | The smooth part is taken straight from the satellite, so the satellite, looking at our map, sees what it really saw (within 1.9%). The sharp map moves NO₂ around inside the blur, but can't invent or lose any. | ✅ Done |
 | **7. Translate** | Compare with ground stations to turn satellite units into µg/m³, the air people breathe. Needs a few weeks of station readings and the satellite for the same weeks. | ⏳ Waiting for station data |
 | **8. Read at schools** | For every school: a best estimate, a low–high range, and its rank against other Lahore schools. Comparing with WHO's 10 and the 20, 30 and 40 targets waits for step 7. | ✅ Done (ranks); ⏳ µg/m³ |
-| **9. Test** | Leave-one-city-out test: R² 0.91 against 0.07 for filling the hole from the countryside. First station check: the street map ranks 12 Lahore stations far better than the satellite alone (ρ 0.76 vs 0.30), from only hours of readings. | ✅ Done; repeat with more station data |
+| **9. Test** | Leave-one-city-out test: R² 0.91 against 0.07 for filling the hole from the countryside. First station check: the street map ranks 11 Lahore stations far better than the satellite alone (ρ 0.73 vs 0.25), from only hours of readings. | ✅ Done; repeat with more station data |
 | **10. Show** | Put it on the website: map, school search, before/after slider. | 🟡 Website built; model layers waiting |
 
 **Why this way?** It is a well-known approach in air-pollution research ("downscaling" plus "land-use regression"). It needs no sensors of our own, only free data, and it can be built in days. The full explanation, with numbers and pictures, is in [MODEL.md](MODEL.md).
@@ -114,9 +114,16 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - **Fair test (leave one city out):** hiding each of 11 towns and predicting it from the rest gives R² **0.91**. Filling the hole from the countryside gives 0.07, and a random forest 0.63. Lahore, hidden completely, came out within about 5% of its true average.
 - **Drew Lahore at 100 m**, kept to the satellite: seen the satellite's way, the map matches it within 1.9% (problem 35). Made it 100 times to get an uncertainty range.
 - **Scored all 2,778 schools.** Schools within 100 m of a major road average about a third more NO₂ than schools 500 m or more away.
-- **First station check:** the street map ranks 12 Lahore stations much better than the satellite alone (ρ 0.76 against 0.30). That's from only about 11 hours of readings, so it's a first look.
+- **First station check:** the street map ranks 12 Lahore stations much better than the satellite alone (ρ 0.76 against 0.30). That's from only about 11 hours of readings, so it's a first look. (Updated the same evening after the archive check below: 11 stations, ρ 0.73 against 0.25.)
 - **Turning satellite units into µg/m³ has to wait** for a few weeks of station readings (problem 36).
 - Wrote [MODEL.md](MODEL.md), a plain-English page about the model, with two pictures.
+
+### Checking the archiver and the readings (11 December 2026, evening)
+- **The job works.** 23 runs since it started, and every one that had internet saved and pushed its readings. GitHub and the PC's copy match exactly (22 commits, nothing waiting to upload).
+- **The readings are clean.** 937 readings from all 80 stations, with no duplicates. NO₂ is present in 97% of them. Today's midday hours (11:00–16:00 PKT), the ones that matter most for the satellite, are complete for every Lahore station.
+- **But hours are lost while the PC sleeps** (problem 37). The PC slept from 01:29 to 07:16 and from 16:34 to 23:00.
+- **Some sensors look broken** (problem 38). Barki Road is stuck at about 23 µg/m³, Gujrat and Muzaffargarh always read 0, and GT Road reads oddly low. The model's station check now leaves out stuck and always-zero sensors automatically: 11 Lahore stations, ρ 0.73 for the street map against 0.25 for the satellite alone.
+- **The daily GitHub check didn't run on its schedule** (problem 39).
 
 ---
 
@@ -305,8 +312,40 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 
 **36. Not enough station readings yet to translate into µg/m³.**
 - *What happened:* the plan was to turn satellite units into µg/m³ using station averages.
-- *Why:* the EPA keeps no public history. Our archive started on 10 December 2026 and has about 11 hours per Lahore station so far. Last winter's satellite map can't be matched with this winter's readings.
+- *Why:* the EPA keeps no public history. Our archive started on 10 December 2026 and had about 11 hours per Lahore station at the time. Last winter's satellite map can't be matched with this winter's readings.
 - *What we did:* for now, the map and school scores are in satellite units and ranks ("1.2× the typical school"), with no WHO comparisons yet. Once the archive has a few weeks, we'll pull the satellite for the same weeks and fit the translation.
+
+### Checking the archive
+
+**37. Hours are lost for good while the PC sleeps.**
+- *What happened:* on 11 December, no readings were saved from 01:29 to 07:16 or from 16:34 to 23:00 PKT.
+- *Why:*
+  - Windows doesn't run scheduled tasks while the PC is asleep. It catches up with **one** run when it wakes.
+  - The EPA page only ever shows the **current** hour, so the hours in between can't be fetched later.
+  - Once, the PC half-woke at 01:24 without internet; that run failed cleanly ("could not resolve github.com") and lost nothing.
+- *What we did:* nothing changed yet. The midday hours, which the model needs most, were complete. If we want every hour, the choices are:
+  - set the PC not to sleep while it's plugged in;
+  - let the task wake the PC (more battery use, and a laptop waking in a bag);
+  - move the job to a spare device.
+  
+  These change the PC's own settings, so they're the owner's call.
+
+**38. Some station sensors look broken.**
+- *What happened:*
+  - Barki Road (Lahore) reads 22.7–23.0 µg/m³ hour after hour, while every other station moves 2–10 times as much.
+  - DC Office Gujrat and DC Office Muzaffargarh read exactly 0 every hour.
+  - GT Road reads about 7, the lowest in Lahore, on one of its busiest roads.
+- *Why:* most likely faulty or uncalibrated sensors. The EPA flags some bad readings itself (it removed 5 of Egerton Road's 12), but not these.
+- *What we did:*
+  - The archive keeps every raw reading, untouched.
+  - The model's station check now leaves out a station whose NO₂ is always zero or hardly changes (by less than 0.5 µg/m³ over at least 6 hours). That removes Barki Road.
+  - GT Road stays in: its readings do move, and dropping a station only because it disagrees with the model would be cheating.
+  - We checked that the result doesn't depend on these two. With or without them, and using all hours or midday only, the street map always ranked the stations better than the satellite alone.
+
+**39. The daily GitHub check didn't run on its schedule.**
+- *What happened:* the check should run every day at 15:45 PKT. On 11 December it didn't run at all; the only run on record is the manual test from 10 December.
+- *Why:* GitHub doesn't guarantee scheduled runs. Its documentation says they can be delayed or dropped when its servers are busy, and the first scheduled run of a new workflow is known to be unreliable. The workflow is switched on, and its schedule is correct.
+- *What we did:* left it as it is for now, and will look for a run after 15:45 PKT on 12 December. If it misses again, we'll save the workflow file again (that makes GitHub register the schedule afresh). Meanwhile, the website itself shows "Last update" instead of "Live" when the readings are more than 3 hours old.
 
 ---
 
@@ -373,7 +412,7 @@ Every data folder has a `manifest.json` that records when it was made, from what
 **The archiver job, in practice:**
 - **Where it runs:** this PC, as the Task Scheduler task "Saans station archiver". Disable it to pause, Delete it to remove. It runs only while you're signed in to Windows, and it stores no password.
 - **Is it working?** Look at the latest commits on the [`station-archive`](https://github.com/AlizaSaadi/saans/commits/station-archive) branch; each one ends with "(PC)". The PC's own log is `logs/archiver.log`.
-- **Gaps:** nothing is saved while the PC is off, asleep or offline. If nothing arrives, GitHub emails at 15:45 PKT.
+- **Gaps:** nothing is saved while the PC is off, asleep or offline, and those hours can't be fetched later (problem 37). After waking, the task catches up with one run within a few minutes. If nothing arrives, GitHub's daily check at 15:45 PKT should email (problem 39).
 - **Data use:** about 190 KB per check, so about 9 MB a day.
 
 How to rebuild everything is in the main [README](../README.md).
@@ -413,7 +452,7 @@ How to rebuild everything is in the main [README](../README.md).
 
 ## 10. What's next
 
-1. **Keep the station archive growing.** It's running on this PC. Keep the PC on around midday when possible.
+1. **Keep the station archive growing.** It's running on this PC. Keep the PC on around midday when possible. Check on 12 December that GitHub's daily check ran (problem 39).
 2. **Translate to µg/m³** once the archive has a few weeks: pull the satellite for the same weeks and fit the link (section 3, step 7). Then repeat the station check with weeks of data.
 3. **Put the model on the website:** sharp map, school search, before/after slider.
 4. **Set up the code properly:** automatic tests. (The git repository, the separate Python environment and the live website are done.)

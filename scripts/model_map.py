@@ -76,8 +76,16 @@ class Sharpener:
         return local100 + smooth100, local100, smooth1, local1
 
 
-def station_means(path: Path) -> dict[str, tuple[float, int]]:
-    """Average archived NO2 per station (readings the EPA flagged are left out)."""
+MIN_READINGS = 6
+MIN_SPREAD = 0.5          # µg/m³: a working NO2 sensor moves more than this over several hours
+
+
+def station_means(path: Path) -> dict[str, tuple[float, int, float]]:
+    """(average NO2, readings, spread) per station; readings the EPA flagged are left out.
+
+    The archive keeps every raw reading. Screening for broken sensors happens here, when the
+    readings are used (see sensor_problem).
+    """
     sums: dict[str, list[float]] = {}
     for f in sorted(path.rglob("*.csv")):
         for r in csv.DictReader(open(f, encoding="utf-8")):
@@ -89,7 +97,18 @@ def station_means(path: Path) -> dict[str, tuple[float, int]]:
             if "no2" in flags.lower() or v < 0:
                 continue
             sums.setdefault(r["station_id"], []).append(v)
-    return {k: (float(np.mean(v)), len(v)) for k, v in sums.items()}
+    return {k: (float(np.mean(v)), len(v), float(np.std(v))) for k, v in sums.items()}
+
+
+def sensor_problem(mean: float, n: int, spread: float) -> str | None:
+    """Why a station's NO2 can't be used, or None if it looks like a working sensor."""
+    if n < MIN_READINGS:
+        return f"only {n} readings"
+    if mean <= 0:
+        return "always zero"
+    if spread < MIN_SPREAD:
+        return f"stuck: hardly changes (spread {spread:.2f} µg/m³ over {n} hours)"
+    return None
 
 
 def write_tif(path: Path, grid, bands: dict[str, np.ndarray]) -> None:
@@ -196,12 +215,19 @@ def main() -> None:
         means = station_means(ARCHIVE)
         stations = list(csv.DictReader(open(mc.EE / "stations.csv", encoding="utf-8")))
         sr, scc = mc.lonlat_to_cells(lg, [float(s["lon"]) for s in stations], [float(s["lat"]) for s in stations])
-        pts = []
+        pts, left_out = [], {}
         for s, rr, cc in zip(stations, sr, scc):
-            if 0 <= rr < lg.h and 0 <= cc < lg.w and s["station_id"] in means and means[s["station_id"]][1] >= 6:
-                if np.isfinite(p50[rr, cc]):
-                    pts.append((s["name"], means[s["station_id"]][0], means[s["station_id"]][1],
-                                float(p50[rr, cc]), float(sat100[rr, cc])))
+            if not (0 <= rr < lg.h and 0 <= cc < lg.w and np.isfinite(p50[rr, cc])):
+                continue
+            if s["station_id"] not in means:
+                left_out[s["name"]] = "no readings"
+                continue
+            problem = sensor_problem(*means[s["station_id"]])
+            if problem:
+                left_out[s["name"]] = problem
+                continue
+            pts.append((s["name"], means[s["station_id"]][0], means[s["station_id"]][1],
+                        float(p50[rr, cc]), float(sat100[rr, cc])))
         if len(pts) >= 5:
             obs = [p[1] for p in pts]
             rho_map = spearmanr(obs, [p[3] for p in pts]).statistic
@@ -212,8 +238,10 @@ def main() -> None:
             print(f"   rank agreement with stations: street map ρ = {rho_map:.2f}; satellite alone ρ = {rho_sat:.2f}")
             for p in sorted(pts, key=lambda t: -t[1]):
                 print(f"   {p[0]:<34} station {p[1]:5.1f}   map {p[3]:5.0f}   satellite {p[4]:5.0f}")
+            for name, why in left_out.items():
+                print(f"   left out: {name} ({why})")
             station_check = {"stations": len(pts), "hours_median": hours, "rho_map": round(float(rho_map), 3),
-                             "rho_satellite": round(float(rho_sat), 3),
+                             "rho_satellite": round(float(rho_sat), 3), "left_out": left_out,
                              "points": [{"name": p[0], "station_no2": round(p[1], 1), "readings": p[2],
                                          "map": round(p[3], 1), "satellite": round(p[4], 1)} for p in pts]}
 
