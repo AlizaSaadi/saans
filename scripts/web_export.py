@@ -1,0 +1,134 @@
+"""Export the street-level model for the website.
+
+Usage:
+    python scripts/web_export.py      (after model_map.py)
+
+Writes to space/static/data/model/:
+    street.png     the 100 m street map, coloured, in web-map projection
+    satellite.png  what the satellite alone shows, same colours and frame, for comparison
+    schools.json   every school with its estimate, range, rank and tier (compact rows)
+    model.json     where the pictures go on the map, the colour scale, and a few headline numbers
+
+The pictures are reprojected to Web Mercator so the map can lay them down as plain rectangles.
+Both use one colour scale, so the satellite-to-street blend on the site compares like with like.
+"""
+from __future__ import annotations
+
+import csv
+import json
+import struct
+
+import numpy as np
+import rasterio
+from matplotlib.colors import LinearSegmentedColormap
+from PIL import Image
+from rasterio.warp import Resampling, calculate_default_transform, reproject, transform_bounds
+
+import model_common as mc
+
+WEB = mc.ROOT / "space" / "static" / "data" / "model"
+TIF = mc.OUT / "no2_lahore_100m.tif"
+VMIN, VMAX = 60.0, 240.0                     # colour scale, µmol/m² (covers ~99% of the street map)
+# The same dark-to-light warm scale as the pictures in docs/MODEL.md (model_figures.AMOUNT).
+AMOUNT = ["#0b0a09", "#3a1f14", "#7a3418", "#c25a1e", "#ee9a45", "#ffd9a0", "#fff4e0"]
+TIERS = ["Lowest 10%", "Below typical", "Above typical", "Highest 10%"]
+TIER_COLOURS = ["#9c4a22", "#cf6a2c", "#f09a4e", "#ffd59a"]   # one warm hue, checked for colour-blind readers
+MERCATOR = "EPSG:3857"
+STEP_M = 100.0                               # picture pixel size in web-map metres (~85 m on the ground here)
+
+
+def colour(values: np.ndarray, path) -> None:
+    """Save values as a palette PNG: index 0 = see-through (no data), 1..255 = the colour scale."""
+    ramp = LinearSegmentedColormap.from_list("amount", AMOUNT)(np.linspace(0, 1, 255))[:, :3]
+    palette = np.vstack([[0, 0, 0], np.round(ramp * 255)]).astype(np.uint8)
+    k = np.clip((values - VMIN) / (VMAX - VMIN), 0, 1)
+    idx = np.where(np.isfinite(values), 1 + np.round(np.nan_to_num(k) * 254), 0).astype(np.uint8)
+    img = Image.fromarray(idx, mode="P")
+    img.putpalette(palette.ravel().tolist())
+    img.save(path, optimize=True, transparency=0)
+
+
+def pictures() -> dict:
+    with rasterio.open(TIF) as src:
+        bands = {d: src.read(i + 1).astype("float32") for i, d in enumerate(src.descriptions)}
+        transform, w, h = calculate_default_transform(src.crs, MERCATOR, src.width, src.height, *src.bounds,
+                                                      resolution=STEP_M)
+        out = {}
+        for name, how in [("no2", Resampling.bilinear), ("satellite", Resampling.nearest)]:
+            dst = np.full((h, w), np.nan, "float32")
+            reproject(bands[name], dst, src_transform=src.transform, src_crs=src.crs, src_nodata=src.nodata,
+                      dst_transform=transform, dst_crs=MERCATOR, dst_nodata=np.nan, resampling=how)
+            out[name] = dst
+    left, top = transform.c, transform.f
+    right, bottom = left + w * transform.a, top + h * transform.e
+    west, south, east, north = transform_bounds(MERCATOR, "EPSG:4326", left, bottom, right, top)
+    colour(out["no2"], WEB / "street.png")
+    colour(out["satellite"], WEB / "satellite.png")
+    street = out["no2"][np.isfinite(out["no2"])]
+    return {
+        "size": [w, h],
+        "corners": [[west, north], [east, north], [east, south], [west, south]],
+        "share_beyond_scale": round(float(np.mean((street < VMIN) | (street > VMAX))), 4),
+    }
+
+
+def schools() -> tuple[list, dict]:
+    """Compact rows: the site builds its map points and search list from these."""
+    sector = {"government": "Government", "government_unlisted": "Government (not in register)",
+              "private_or_unknown": "Private or unknown"}
+    rows, counts = [], {t: [0, 0] for t in TIERS}          # [all, sure]
+    with open(mc.OUT / "schools_no2.csv", encoding="utf-8") as f:
+        for r in csv.DictReader(f):
+            sure = 1 if r["clearly_above_typical"] == "True" else -1 if r["clearly_below_typical"] == "True" else 0
+            tier = TIERS.index(r["tier"])
+            counts[r["tier"]][0] += 1
+            counts[r["tier"]][1] += sure != 0
+            rows.append([
+                r["name"], sector[r["sector"]], r["type"].replace("_", " "), r["gender"],
+                round(float(r["lon"]), 5), round(float(r["lat"]), 5),
+                round(float(r["no2"])), round(float(r["no2_low"])), round(float(r["no2_high"])),
+                round(float(r["satellite"])), float(r["vs_typical"]), round(float(r["percentile"]), 1),
+                tier, sure, int(r["major_road_m"]), r["location"],
+            ])
+    rows.sort(key=lambda x: x[0].lower())
+    return rows, counts
+
+
+def main() -> None:
+    WEB.mkdir(parents=True, exist_ok=True)
+    pic = pictures()
+    rows, counts = schools()
+    check = json.loads((mc.OUT / "map_check.json").read_text(encoding="utf-8"))
+    fit = json.loads((mc.OUT / "fit.json").read_text(encoding="utf-8"))
+    fields = ["name", "sector", "type", "gender", "lon", "lat", "no2", "low", "high", "satellite",
+              "vs_typical", "percentile", "tier", "sure", "major_road_m", "position"]
+    (WEB / "schools.json").write_text(json.dumps({"fields": fields, "rows": rows}, ensure_ascii=False,
+                                                 separators=(",", ":")), encoding="utf-8")
+    meta = {
+        "about": "Saans street-level NO2 model, winter 2025-26. Independent project, not an official advisory.",
+        "units": "µmol/m² (NO₂ in the air column, winter average); not yet µg/m³",
+        "street": "street.png", "satellite": "satellite.png", **pic,
+        "scale": {"min": VMIN, "max": VMAX, "colours": AMOUNT},
+        "tiers": [{"name": t, "colour": c, "schools": counts[t][0], "sure": counts[t][1]}
+                  for t, c in zip(TIERS, TIER_COLOURS)],
+        "typical_school": check["schools"]["typical"],
+        "schools": len(rows),
+        "checks": {
+            "fair_test_r2": round(fit["fair_test"]["pooled"]["model+fill"]["r2"], 2),
+            "satellite_total_kept": check["satellite_agreement"]["total_rel_error"],
+            "station_rank_map": check["stations_first_look"]["rho_map"],
+            "station_rank_satellite": check["stations_first_look"]["rho_satellite"],
+            "stations": check["stations_first_look"]["stations"],
+        },
+    }
+    (WEB / "model.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    for name in ["street.png", "satellite.png", "schools.json", "model.json"]:
+        print(f"  {name:14s} {(WEB / name).stat().st_size / 1024:7.0f} KB")
+    w, h = struct.unpack(">II", (WEB / "street.png").read_bytes()[16:24])
+    print(f"Pictures {w} x {h} px; {pic['share_beyond_scale']:.1%} of the street map lies outside the colour scale.")
+    print(f"{len(rows)} schools; tiers: " + ", ".join(f"{t} {c[0]} ({c[1]} sure)" for t, c in counts.items()))
+
+
+if __name__ == "__main__":
+    main()

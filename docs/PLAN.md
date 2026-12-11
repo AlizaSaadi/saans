@@ -11,7 +11,8 @@
 - **Station archive is running** (Phase 1, changed: see below). It saves every new reading twice an hour to the `station-archive` branch.
 - **The website is live:** [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/). It's a **static site** on GitHub Pages: it reads station data from the archive, so it needs no server. Every change to `space/static/` on `main` republishes it (`.github/workflows/pages.yml`).
 - **The model's first version is built** (Phase 5, method changed: see Phase 5 below). It's explained in plain English in [MODEL.md](MODEL.md). Still to do: translating to µg/m³, which needs a few weeks of station readings.
-- **Next:** put the model on the website (Phase 6) while the station archive grows.
+- **The street map is on the website** (Phase 6, first version): a "Sharpen" slider from the satellite to the 100 m map, every school as a dot, school search and a card for each school.
+- **Next:** µg/m³ calibration once the station archive has a few weeks, then browser tests and launch polish.
 - The plain-English story of the project, with every problem and fix, is in [PROJECT_LOG.md](PROJECT_LOG.md).
 
 > **Change of plan (10 December 2026).** Two things found while setting up Phase 1 change the architecture below:
@@ -229,7 +230,7 @@ Effort is in focused working days. **The minimum shippable product is Phases 0�
 > - **Not done yet:**
 >   - Calibration to µg/m³, and P(> 10/20/30/40 µg/m³), wait for weeks of station data plus TROPOMI for the same weeks.
 >   - The "values within the station range ± 50%" gate waits for calibration too.
->   - Web exports (the PNG overlay) move to Phase 6.
+>   - Web exports (the PNG overlay) moved to Phase 6, and are now done there.
 >   - The model card is covered by MODEL.md for now.
 
 *Original plan, kept for the record:*
@@ -244,7 +245,24 @@ Effort is in focused working days. **The minimum shippable product is Phases 0�
 
 **Done when:** model.yml passes every gate and publishes `model-current`.
 
-### Phase 6: Map integration (½–1 day)
+### Phase 6: Map integration (½–1 day) — **first version done (2026-12-11)**
+
+> **What was built:**
+> - `scripts/web_export.py` writes `space/static/data/model/`: the 100 m street map and the satellite's view as Web Mercator palette PNGs on one colour scale (180 KB and 11 KB), `schools.json` (2,778 compact rows, 339 KB) and `model.json` (corners, scale, tiers, headline checks).
+> - `space/static/js/model.js`, on the Map page only:
+>   - a **"Sharpen" blend slider**, satellite 1 km ↔ street 100 m. It animates once on first visit;
+>   - **school dots** by tier (an ordinal warm ramp, checked for colour-blind readers), with hover tooltips and an "Only clear-cut" filter;
+>   - **school search** (type-ahead, keyboard support) and a **school card**: value and 5–95% range, × typical, rank, satellite-only value, distance to a major road.
+> - The Method page and the credits note describe the real model. The "soon" placeholders are gone.
+> - `tests/test_web.py`: the web files match the model (sizes, bounds, ranges, tier counts, up to date with `outputs/model/`).
+>
+> **Changed from the bullets below:**
+> - A blend slider instead of a swipe: the map is tilted, and a swipe would need two maps (PROJECT_LOG problem 43).
+> - Tier counts instead of threshold counts for schools, until calibration (problem 42).
+>
+> **Not done yet:** Playwright end-to-end tests and Lighthouse budgets.
+
+*Original plan, kept for the record:*
 - Front-end layers:
   - **before/after swipe** (5 km satellite vs 100 m)
   - school points coloured by tier, with an uncertainty toggle that shows only confident classifications

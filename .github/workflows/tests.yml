@@ -6,9 +6,9 @@ name: Tests
 on:
   push:
     branches: [main]
-    paths: ["scripts/**", "tests/**", ".github/workflows/tests.yml"]
+    paths: ["scripts/**", "tests/**", "space/static/data/model/**", ".github/workflows/tests.yml"]
   pull_request:
-    paths: ["scripts/**", "tests/**", ".github/workflows/tests.yml"]
+    paths: ["scripts/**", "tests/**", "space/static/data/model/**", ".github/workflows/tests.yml"]
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,77 @@
+{
+ "about": "Saans street-level NO2 model, winter 2025-26. Independent project, not an official advisory.",
+ "units": "µmol/m² (NO₂ in the air column, winter average); not yet µg/m³",
+ "street": "street.png",
+ "satellite": "satellite.png",
+ "size": [
+  626,
+  675
+ ],
+ "corners": [
+  [
+   74.09190843676761,
+   31.76102103068496
+  ],
+  [
+   74.65425380462642,
+   31.76102103068496
+  ],
+  [
+   74.65425380462642,
+   31.244028772562256
+  ],
+  [
+   74.09190843676761,
+   31.244028772562256
+  ]
+ ],
+ "share_beyond_scale": 0.0273,
+ "scale": {
+  "min": 60.0,
+  "max": 240.0,
+  "colours": [
+   "#0b0a09",
+   "#3a1f14",
+   "#7a3418",
+   "#c25a1e",
+   "#ee9a45",
+   "#ffd9a0",
+   "#fff4e0"
+  ]
+ },
+ "tiers": [
+  {
+   "name": "Lowest 10%",
+   "colour": "#9c4a22",
+   "schools": 278,
+   "sure": 278
+  },
+  {
+   "name": "Below typical",
+   "colour": "#cf6a2c",
+   "schools": 1111,
+   "sure": 695
+  },
+  {
+   "name": "Above typical",
+   "colour": "#f09a4e",
+   "schools": 1091,
+   "sure": 642
+  },
+  {
+   "name": "Highest 10%",
+   "colour": "#ffd59a",
+   "schools": 298,
+   "sure": 298
+  }
+ ],
+ "typical_school": 182.2,
+ "schools": 2778,
+ "checks": {
+  "fair_test_r2": 0.91,
+  "satellite_total_kept": -0.00012,
+  "station_rank_map": 0.7,
+  "station_rank_satellite": 0.2,
+  "stations": 11
+ }
+}

@@ -226,7 +226,7 @@ What this tells us:
 
 ### Automatic tests
 
-The folder `tests/` holds 23 automatic checks. They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
+The folder `tests/` holds 27 automatic checks (23 for the model, plus 4 that the website's files match it). They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
 - **The building blocks:**
   - spreading never creates or loses NO₂;
   - blurring a sum equals summing the blurs (the reason the whole method works);
@@ -280,7 +280,7 @@ The folder `tests/` holds 23 automatic checks. They run on GitHub every time the
    - Fit the link between the two, and report how good that fit is.
    - Then each school can be compared with WHO's 10 µg/m³ guideline and the 20, 30 and 40 targets.
 2. **Repeat the station check** with weeks of data instead of hours.
-3. **Put the map on the website:** before/after slider, school search, uncertainty.
+3. ~~Put the map on the website.~~ Done: the Map page has the street map, a satellite-to-street "Sharpen" slider, every school as a dot, school search and a card for each school (`scripts/web_export.py` makes the files).
 
 ---
 
@@ -291,6 +291,7 @@ python scripts/model_fit.py            # ~1.5 minutes: measure the blur, fair te
 python scripts/model_map.py            # seconds: 100 m map, schools, checks -> outputs/model/
 python scripts/model_figures.py        # the maps and test pictures on this page -> docs/img/
 python scripts/model_known_answer.py   # ~10 seconds: the made-up city test and its picture
+python scripts/web_export.py           # seconds: the files the website loads -> space/static/data/model/
 python -m pytest tests                 # ~10 seconds: all automatic checks
 ```
 

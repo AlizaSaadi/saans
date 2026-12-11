@@ -1,4 +1,5 @@
 import { Smog } from './smog.js';
+import { createModel } from './model.js';
 
 const STYLE_URL = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 // Station readings: the archiver job (jobs/run_archiver.py) rewrites this file whenever new readings
@@ -61,6 +62,11 @@ const smog = new Smog($('#smog'), { scale: 0.5, fallback: $('.smog-fallback') })
 
 let map = null;
 let mapReady = false;
+const model = createModel({
+  $, $$, esc: (s) => esc(s), reduced: REDUCED,
+  getMap: () => map,
+  getPadding: () => (innerWidth <= 900 ? { top: 0, left: 0, right: 0, bottom: innerHeight * 0.46 } : panelPadding('map')),
+});
 
 function initMap() {
   if (!window.maplibregl) return;
@@ -76,7 +82,8 @@ function initMap() {
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
   map.on('style.load', restyle);
-  window.__saans = { map }; // handy for debugging in the console
+  map.on('style.load', () => model.attach(true)); // after restyle, so the street map sits under the buildings
+  window.__saans = { map, model }; // handy for debugging in the console
   map.once('idle', () => { mapReady = true; });
   map.on('error', () => {}); // tiles failing shouldn't break the experience
   setInteractive(false);
@@ -472,6 +479,7 @@ function enter(page) {
   document.body.dataset.page = page;
   $$('[data-nav]').forEach((a) => (a.dataset.nav === page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   setInteractive(page === 'map');
+  model.setVisible(page === 'map');
   page === 'method' ? cascade.start() : cascade.stop();
   if (page !== 'home') stopOrbit();
   document.title = page === 'home' ? 'Saans · Lahore Street Air' : `${page[0].toUpperCase() + page.slice(1)} · Saans`;
@@ -508,6 +516,7 @@ async function go(next, { intro = false } = {}) {
   document.body.classList.remove('is-transitioning');
   smog.setBase(SMOG_BASE[next], 1600);
   if (next === 'home') smog.setClearing(true);
+  if (next === 'map') model.sharpen();
   state.page = next;
   state.busy = false;
 
@@ -528,7 +537,7 @@ $$('input[name="threshold"]').forEach((r) => r.addEventListener('change', () => 
 $('#alertForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   // Sign-ups are not open yet, so nothing is sent anywhere.
-  $('#formStatus').textContent = 'Alerts open after the street-level model ships. Nothing was sent or stored.';
+  $('#formStatus').textContent = 'Alerts aren\'t open yet. Nothing was sent or stored.';
 });
 
 // Data credits: one dialog, opened from the Method page and the map's fine print.
@@ -560,6 +569,7 @@ document.addEventListener('pointerleave', () => cursor.classList.remove('is-on')
 
 initMap();
 loadLive();
+model.load();
 setInterval(loadLive, 10 * 60 * 1000);
 
 (async () => {

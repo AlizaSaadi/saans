@@ -67,7 +67,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 | **7. Translate** | Compare with ground stations to turn satellite units into µg/m³, the air people breathe. Needs a few weeks of station readings and the satellite for the same weeks. | ⏳ Waiting for station data |
 | **8. Read at schools** | For every school: a best estimate, a low–high range, and its rank against other Lahore schools. Comparing with WHO's 10 and the 20, 30 and 40 targets waits for step 7. | ✅ Done (ranks); ⏳ µg/m³ |
 | **9. Test** | Leave-one-city-out test: R² 0.91 against 0.07 for filling the hole from the countryside. First station check: the street map ranks 11 Lahore stations far better than the satellite alone (ρ 0.73 vs 0.25), from only hours of readings. | ✅ Done; repeat with more station data |
-| **10. Show** | Put it on the website: map, school search, before/after slider. | 🟡 Website built; model layers waiting |
+| **10. Show** | Put it on the website: the street map, a satellite-to-street "Sharpen" slider, every school as a dot, school search and a card for each school. | ✅ Done |
 
 **Why this way?** It is a well-known approach in air-pollution research ("downscaling" plus "land-use regression"). It needs no sensors of our own, only free data, and it can be built in days. The full explanation, with numbers and pictures, is in [MODEL.md](MODEL.md).
 
@@ -133,6 +133,20 @@ It is a portfolio project: built by one person, in Python, with free data and fr
   - **C. Roads add nothing:** the map stays within 3% of the satellite on major roads. It doesn't invent roads.
 - **The test changed one check** (problem 40) and **softened one claim** (problem 41).
 - **Added 23 automatic tests** (`tests/`) and a GitHub workflow that runs them after every change to the model (`.github/workflows/tests.yml`). We broke the model on purpose twice, and the tests caught both mistakes.
+
+### Putting the map on the website (11 December 2026, night)
+- **Exported the model for the web** (`scripts/web_export.py`):
+  - the 100 m street map and the satellite's own view, as two pictures in the same colours (180 KB and 11 KB);
+  - all 2,778 schools in a small list (339 KB).
+- **The Map page now shows:**
+  - the street map, with a **"Sharpen" slider** from the satellite's 1 km view to the 100 m street map. On first visit, it sharpens by itself;
+  - **every school as a dot**, coloured by tier. Hovering shows the name and value; an "Only clear-cut" button keeps just the schools that are clearly above or below typical;
+  - **school search.** Type a name, pick it, and the map flies there. A card shows the school's value and range, how it compares with the typical school, its rank, what the satellite alone says, and how far the nearest major road is;
+  - a note that the street map isn't in µg/m³ yet (problem 42).
+- **The Method page** now describes the real model and its test results, instead of the old random-forest plan.
+- **Checked in a browser** on a large screen and a phone-sized screen: search, card, slider, filters, hover and other pages all work, with no errors. Fixed three small display problems found on the way (problem 44).
+- **Added 4 checks** that the website's files match the model (`tests/test_web.py`). These run on GitHub too, because the files are in the repository.
+- **Fixed a mix-up in this log:** the end of problem 39 had landed at the end of problem 41.
 
 ---
 
@@ -354,7 +368,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 **39. The daily GitHub check didn't run on its schedule.**
 - *What happened:* the check should run every day at 15:45 PKT. On 11 December it didn't run at all; the only run on record is the manual test from 10 December.
 - *Why:* GitHub doesn't guarantee scheduled runs. Its documentation says they can be delayed or dropped when its servers are busy, and the first scheduled run of a new workflow is known to be unreliable. The workflow is switched on, and its schedule is correct.
-- *What we did:* left it as it is for now, and will look for a run after 15:45 PKT on 12 December.
+- *What we did:* left it as it is for now, and will look for a run after 15:45 PKT on 12 December. If it misses again, we'll save the workflow file again (that makes GitHub register the schedule afresh). Meanwhile, the website itself shows "Last update" instead of "Live" when the readings are more than 3 hours old.
 
 ### Testing the model
 
@@ -372,7 +386,32 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 **41. The recipe's individual numbers are less reliable than the map.**
 - *What happened:* in the made-up city, the model's map was almost perfect (R² 0.98), but it split the credit between look-alike clues differently from the truth. Built-up land got 22 instead of 5, and local streets got 0.8 instead of 0.
 - *Why:* once blurred, built-up land, residents, local streets and night-time light are almost the same map. Many different splits give nearly the same map.
-- *What we did:* softened the wording in MODEL.md and this log. "Which clue gets how much" is a rough guide. Only major roads and night-time light are clearly above zero in every refit. The map and the school ranking are the reliable results. If it misses again, we'll save the workflow file again (that makes GitHub register the schedule afresh). Meanwhile, the website itself shows "Last update" instead of "Live" when the readings are more than 3 hours old.
+- *What we did:* softened the wording in MODEL.md and this log. "Which clue gets how much" is a rough guide. Only major roads and night-time light are clearly above zero in every refit. The map and the school ranking are the reliable results.
+
+### Putting the map on the website
+
+**42. The "compare against" switch can't count schools yet.**
+- *What happened:* the plan wanted the switch (10, 20, 30 or 40 µg/m³, the WHO and Pakistan lines) to count schools above each line, as it does for stations.
+- *Why:* the street map is in a different unit: NO₂ in the whole air column, seen from space (µmol/m²). Turning that into µg/m³ at street level needs weeks of station readings (problem 36). Counting schools "above 40 µg/m³" now would be made up.
+- *What we did:*
+  - The switch still works for the stations.
+  - Schools are grouped into four tiers instead (lowest 10%, below typical, above typical, highest 10%). An "Only clear-cut" button hides schools whose range overlaps the typical school.
+  - The panel says plainly that the street map isn't in µg/m³ yet, so places should be compared with each other, not with the WHO lines.
+
+**43. The before/after "swipe" became a "Sharpen" slider.**
+- *What happened:* the plan wanted a swipe: satellite on one side of a line, street map on the other.
+- *Why:* the map page is tilted in 3D. A screen-space swipe needs two full maps drawn on top of each other, which doubles the work for phones, on top of the smog effect.
+- *What we did:* one slider blends from the satellite's view to the street map. It works at any tilt, and on first visit the map sharpens by itself, from the satellite to the street map.
+
+**44. Checking the site in a browser found three small display problems.**
+- *What happened:*
+  - The ring that marks a chosen school was pale, so it vanished over the pale (high-NO₂) parts of the map.
+  - The top school read "higher than 100% of schools", which is impossible.
+  - The station legend's light text was unreadable over the pale parts of the map.
+- *What we did:*
+  - The ring is now light inside a dark edge, so it shows on both ends of the colour scale.
+  - The rank is shown as "higher than 99%" at most.
+  - The legend got a dark glass backing, like the side panel.
 
 ---
 
@@ -423,7 +462,9 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/model_map.py` | Draws the 100 m Lahore map (100 versions), checks it against the satellite and the stations, scores every school → `outputs/model/`. |
 | `scripts/model_figures.py` | Draws the two model pictures → `docs/img/`. |
 | `scripts/model_known_answer.py` | The known-answer test: a made-up city with a true street map we wrote ourselves. It checks that the model can recover it, and draws its picture. |
-| `tests/` | 23 automatic checks of the model: the building blocks, the known-answer test, and the real Lahore results (where built). Run with `python -m pytest tests`. |
+| `scripts/web_export.py` | Turns the model's results into the files the website loads → `space/static/data/model/` (two map pictures, the school list, and a small description). |
+| `space/static/js/model.js` | The street map on the website: layers, Sharpen slider, school dots, search and school card. |
+| `tests/` | 27 automatic checks: the model's building blocks, the known-answer test, the website's data files, and the real Lahore results (where built). Run with `python -m pytest tests`. |
 | `.github/workflows/tests.yml` | Runs the automatic tests on GitHub whenever the model code or tests change. |
 | `docs/MODEL.md` | How the model works, in plain English. |
 | `space/` | The website: server (`app.py`), station reader (`epa.py`), and the front end (`static/`). |
@@ -483,7 +524,7 @@ How to rebuild everything is in the main [README](../README.md).
 ## 10. What's next
 
 1. **Keep the station archive growing.** It's running on this PC. Keep the PC on around midday when possible. Check on 12 December that GitHub's daily check ran (problem 39).
-2. **Translate to µg/m³** once the archive has a few weeks: pull the satellite for the same weeks and fit the link (section 3, step 7). Then repeat the station check with weeks of data.
-3. **Put the model on the website:** sharp map, school search, before/after slider.
-4. **Set up the code properly:** automatic tests for the website and the archiver. (The model's automatic tests, the git repository, the separate Python environment and the live website are done.)
-5. **Optional:** morning air alerts for schools.
+2. **Translate to µg/m³** once the archive has a few weeks: pull the satellite for the same weeks and fit the link (section 3, step 7). Then repeat the station check with weeks of data. After that, the "compare against" switch can count schools too (problem 42).
+3. **Set up the code properly:** browser tests for the website (search, slider, counts), and tests for the archiver. (The model's tests, the checks on the website's data files, the git repository, the separate Python environment and the live website are done.)
+4. **Optional:** morning air alerts for schools.
+5. **Launch polish:** README with a short animation of the map, and a v1.0 release.

@@ -78,9 +78,41 @@
       <div class="panel map-panel">
         <p class="eyebrow reveal" style="--i:0"><i>02</i> Street-level NO₂</p>
         <h2 class="title reveal" id="map-title" style="--i:1"><span id="stationWord">Eleven</span> stations can't see a&nbsp;street.</h2>
-        <p class="body reveal" style="--i:2">Live hourly NO₂ from the Punjab EPA monitors. The 100&nbsp;m model fills in the city between them.</p>
+        <p class="body reveal" style="--i:2">A 100&nbsp;m street map of winter NO₂, sharpened from the satellite and read at <span id="schoolTotal">2,778</span> schools. Plus live hourly readings from the Punjab EPA monitors.</p>
 
-        <fieldset class="chips reveal" style="--i:3">
+        <div class="model reveal" style="--i:3" id="modelBox">
+          <div class="search">
+            <label class="layers-label" for="schoolSearch">Find a school</label>
+            <input id="schoolSearch" type="search" placeholder="Type a school's name" autocomplete="off" spellcheck="false"
+              role="combobox" aria-expanded="false" aria-controls="schoolResults" aria-autocomplete="list">
+            <ul class="search-results" id="schoolResults" role="listbox" aria-label="Matching schools" hidden></ul>
+          </div>
+          <article class="school-card" id="schoolCard" aria-live="polite" hidden></article>
+
+          <div class="blend">
+            <label class="layers-label" for="blend">Sharpen</label>
+            <input type="range" id="blend" min="0" max="100" value="100" aria-valuetext="Blend between the satellite's view and the street map">
+            <div class="blend-ends" aria-hidden="true"><span>Satellite · 1 km</span><span>Street · 100 m</span></div>
+          </div>
+
+          <div class="model-scale" aria-label="Colour scale: 60 to 240 micromoles per square metre">
+            <span class="model-bar" id="modelBar"><i id="modelTypical"></i></span>
+            <span class="model-ticks"><i>60</i><i>120</i><i>180</i><i>240</i></span>
+            <span class="legend-unit">Winter NO₂ in the air column · µmol/m² · <span class="typ-key"></span>typical school</span>
+          </div>
+
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" id="showSchools" checked><span>Schools</span></label>
+            <label class="toggle"><input type="checkbox" id="sureOnly"><span>Only clear-cut</span></label>
+          </div>
+          <ul class="tiers" id="tierList" aria-label="Schools by tier"></ul>
+          <p class="tiers-what">Schools by tier, <span id="tierWhat">all schools</span>. Clear-cut: the school's range sits wholly above or below the typical school.</p>
+          <p class="fine">The street map is a winter average of NO₂ in the whole air column, seen from space and sharpened to 100&nbsp;m. It isn't in µg/m³ yet, so compare places with each other, not with the WHO lines below. Converting it needs a few more weeks of station readings.</p>
+          <p class="model-missing">The street map couldn't load. Try reloading the page.</p>
+        </div>
+
+        <p class="layers-label stations-label reveal" style="--i:4">Stations · this hour</p>
+        <fieldset class="chips reveal" style="--i:4">
           <legend>Compare against</legend>
           <label><input type="radio" name="threshold" value="10"><span><b>10</b>WHO guideline</span></label>
           <label><input type="radio" name="threshold" value="20"><span><b>20</b>WHO IT-3</span></label>
@@ -88,26 +120,20 @@
           <label><input type="radio" name="threshold" value="40" checked><span><b>40</b>NEQS · IT-1</span></label>
         </fieldset>
 
-        <div class="count reveal" style="--i:4">
+        <div class="count reveal" style="--i:5">
           <p class="count-num"><span id="overCount">0</span><span class="count-of">/<span id="totalCount">0</span></span></p>
           <p class="count-text">stations above <b id="thresholdText">40</b> µg/m³ this hour</p>
         </div>
 
-        <ol class="station-list reveal" style="--i:5" id="stationList"></ol>
+        <ol class="station-list reveal" style="--i:6" id="stationList"></ol>
 
-        <div class="layers reveal" style="--i:6">
-          <p class="layers-label">Model layers</p>
-          <button type="button" disabled>Satellite · 5 km<span>soon</span></button>
-          <button type="button" disabled>Street · 100 m<span>soon</span></button>
-          <button type="button" disabled>Schools<span>soon</span></button>
-        </div>
-        <p class="fine reveal" style="--i:7">Hourly readings set against annual guideline values, so this is indicative only. Data: Punjab EPA (<button type="button" class="link" data-credits>all credits</button>). Independent project, not an official advisory.</p>
+        <p class="fine reveal" style="--i:7">Hourly readings set against annual guideline values, so this is indicative only. Street map: Sentinel-5P satellite data sharpened by this project. Data: Punjab EPA, Copernicus and others (<button type="button" class="link" data-credits>all credits</button>). Independent project, not an official advisory.</p>
       </div>
 
       <div class="legend reveal" style="--i:4" aria-hidden="true">
         <span class="legend-bar"></span>
         <span class="legend-ticks"><i>0</i><i>10</i><i>20</i><i>30</i><i>40+</i></span>
-        <span class="legend-unit">NO₂ µg/m³</span>
+        <span class="legend-unit">Stations · NO₂ µg/m³ this hour</span>
       </div>
     </section>
 
@@ -118,10 +144,10 @@
           <p class="eyebrow reveal" style="--i:0"><i>03</i> Method</p>
           <h2 class="title title--xl reveal" id="method-title" style="--i:1">From a 5&nbsp;km blur to the street outside the school&nbsp;gate.</h2>
           <ol class="steps">
-            <li class="reveal" style="--i:2"><span class="step-n">01</span><h3>See</h3><p>TROPOMI on Sentinel-5P measures NO₂ over Lahore every afternoon. A whole winter is averaged onto a 1&nbsp;km grid.</p></li>
-            <li class="reveal" style="--i:3"><span class="step-n">02</span><h3>Learn</h3><p>A random forest learns how roads, buildings, land use and population explain the satellite signal.</p></li>
-            <li class="reveal" style="--i:4"><span class="step-n">03</span><h3>Sharpen</h3><p>The model runs at 100&nbsp;m. Kriging spreads the leftover error, so each cell still averages back to what the satellite measured.</p></li>
-            <li class="reveal" style="--i:5"><span class="step-n">04</span><h3>Check</h3><p>Results are calibrated against Punjab EPA stations, and every school gets an estimate with an uncertainty range.</p></li>
+            <li class="reveal" style="--i:2"><span class="step-n">01</span><h3>See</h3><p>TROPOMI on Sentinel-5P measures NO₂ over Lahore every afternoon. A whole winter is averaged onto a 1&nbsp;km grid, though each reading is really a 5&nbsp;km blur.</p></li>
+            <li class="reveal" style="--i:3"><span class="step-n">02</span><h3>Learn</h3><p>Across central Punjab, a simple recipe learns how much NO₂ busy roads, buildings, people and night-time lights add, as the satellite sees them: blurred, and drifted 6&nbsp;km downwind.</p></li>
+            <li class="reveal" style="--i:4"><span class="step-n">03</span><h3>Sharpen</h3><p>The recipe is applied to 100&nbsp;m maps of the same clues. Everything else stays as the satellite saw it, so no NO₂ is invented or lost.</p></li>
+            <li class="reveal" style="--i:5"><span class="step-n">04</span><h3>Check</h3><p>Hiding whole cities, it predicts them with R² 0.91. On a made-up city with a known answer, it recovers the street map with R² 0.98. Every school gets a value and a range.</p></li>
           </ol>
           <button type="button" class="credits-open reveal" style="--i:6" data-credits>Data sources &amp; credits <span aria-hidden="true">→</span></button>
         </div>
@@ -190,7 +216,7 @@
       <button type="button" class="credits-close" data-close aria-label="Close credits">×</button>
     </div>
     <div class="credits-body">
-    <p class="credits-note">Saans is an independent project. It is not run, funded or endorsed by any of the organisations below, and it is not an official air-quality advisory. Some of these datasets feed the street-level model, which is still being built.</p>
+    <p class="credits-note">Saans is an independent project. It is not run, funded or endorsed by any of the organisations below, and it is not an official air-quality advisory. These datasets feed the street-level map, which this project made from them; the providers haven't checked it.</p>
     <div class="credits-groups">
       <section>
         <h3>Live readings</h3>
