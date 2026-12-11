@@ -1,0 +1,7 @@
+station_id,station_name,district,city,latitude,longitude,timestamp,aqi,aqi_category,major_pollutant,pm25,pm10,no2,so2,co,o3,temperature,humidity,wind_speed,wind_direction,pollutant_flags,qa_removed,fetched_utc
+32,DC Office Kasur,Kasur,Kasur,31.11560000,74.44660000,2026-12-11T07:00:00.000000Z,178,Unhealthy for sensitive group,PM25,116.50,132.92,2.16,8.35,1.24,31.93,11.90,61.80,1.22,108.89,,,2026-12-11T07:47:04+00:00
+33,DC Office Narowal,Narowal,Narowal,32.10190000,74.87330000,2026-12-11T07:00:00.000000Z,132,Moderate,PM25,60.50,73.17,0.24,5.94,1.31,18.35,16.30,90.25,1.04,193.87,,,2026-12-11T07:47:04+00:00
+35,DC Office Gujrat,Gujrat,Gujrat,32.57390000,74.07760000,2026-12-11T07:00:00.000000Z,141,Moderate,PM25,67.83,85.83,,12.14,0.80,12.95,14.95,82.95,1.48,301.78,,,2026-12-11T07:47:04+00:00
+37,DC Office Khanewal,Khanewal,Khanewal,30.30000000,71.93330000,2026-12-11T07:00:00.000000Z,166,Unhealthy for sensitive group,PM25,97.67,122.67,38.97,1.51,0.16,7.16,14.91,84.13,,0.00,,,2026-12-11T07:47:04+00:00
+38,DC Office Muzaffargarh,Muzaffargarh,Muzaffargarh,30.07030000,71.19330000,2026-12-11T07:00:00.000000Z,112,Moderate,PM25,44.00,60.17,,7.07,0.53,14.57,16.31,79.15,0.58,229.90,,,2026-12-11T07:47:04+00:00
+39,DC Office Rahim Yar Khan,Rahim Yar Khan,Rahim Yar Khan,28.42120000,70.29890000,2026-12-11T07:00:00.000000Z,116,Moderate,PM25,47.64,86.83,1.76,3.76,0.35,4.31,16.23,74.19,2.18,190.63,,,2026-12-11T07:47:04+00:00
