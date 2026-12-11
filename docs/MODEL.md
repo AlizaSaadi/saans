@@ -182,7 +182,7 @@ All **2,778 schools** have an estimate. For each one, `outputs/model/schools_no2
 
 The real test of sharpening is the ground stations, because only they measure at street level. We have only **about 13 hourly readings per station so far**, from this winter (the satellite map is last winter). So this is a first look, not proof:
 
-- **Rank agreement with 11 Lahore stations:** street map **ρ = 0.73**; satellite alone **ρ = 0.25**.
+- **Rank agreement with 11 Lahore stations:** street map **ρ = 0.73**; satellite alone **ρ = 0.25**. When the map was rebuilt later the same day, with a few more readings (9–14 per station), it came out at **0.70 against 0.20**. With so few hours the exact number moves, but the street map still ranks the stations better.
 - **Multan Road is the clearest example.** The satellite rates it low (108), but the station there reads the second-highest NO₂ in Lahore. The street map moves it up (243), because the station sits on a major road.
 - **Broken sensors are left out automatically.** A station is left out if its NO₂ is always zero, or hardly changes (by less than 0.5 µg/m³) over at least 6 hours.
   - That rule removes **Barki Road**, whose reading stays between 22.7 and 23.0 hour after hour, while every other station moves a lot.

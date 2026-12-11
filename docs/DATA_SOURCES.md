@@ -147,7 +147,7 @@ Built by `scripts/schools.py` → `data/schools/schools_lahore.csv` and `.geojso
 
 ## 5. Credits we must show
 
-The site has a **Data & credits** panel (Method page, and a link on the map page). Keep it in step with this list.
+The site has a **Data & credits** panel: "Credits" in the top menu on every page, plus links on the Method page and the Map panel. Keep it in step with this list.
 
 | Data | Credit line |
 |---|---|

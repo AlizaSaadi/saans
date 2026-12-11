@@ -226,7 +226,7 @@ Effort is in focused working days. **The minimum shippable product is Phases 0�
 >   - Satellite agreement ✅: total kept within 0.01%, typical cell 0.4%. The gate was changed from "every cell within 2%", which even the true map fails in the known-answer test because of satellite noise (PROJECT_LOG problem 40).
 >   - Known-answer test (a made-up city with a known 100 m truth) ✅: R² 0.98 with the assumptions right, 0.92 with them wrong; no roads invented when roads add nothing. 23 automatic tests run on GitHub (`.github/workflows/tests.yml`).
 >   - Every school has an estimate and an interval ✅; no nodata on the Pakistan side ✅.
->   - Spearman against Lahore stations: 0.73, with the satellite alone at 0.25 ✅. Provisional: 11 stations, about 13 hourly readings each; stuck or always-zero sensors are left out automatically.
+>   - Spearman against Lahore stations: 0.73, with the satellite alone at 0.25 ✅ (0.70 against 0.20 in the current outputs, rebuilt with a few more readings). Provisional: 11 stations, about 13 hourly readings each; stuck or always-zero sensors are left out automatically.
 > - **Not done yet:**
 >   - Calibration to µg/m³, and P(> 10/20/30/40 µg/m³), wait for weeks of station data plus TROPOMI for the same weeks.
 >   - The "values within the station range ± 50%" gate waits for calibration too.

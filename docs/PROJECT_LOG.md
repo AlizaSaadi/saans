@@ -4,7 +4,7 @@ This file tells the whole story of the project: what we are making, how it works
 
 **Keep it up to date:** when something new happens, add a line to the timeline (section 4). When something goes wrong, add it to the problem list (section 5) with the same three parts: *what happened*, *why*, *what we did*. Use short, simple sentences.
 
-Last updated: 11 December 2026. **The model has its own plain-English page: [MODEL.md](MODEL.md).**
+Last updated: 12 December 2026. **The model has its own plain-English page: [MODEL.md](MODEL.md). To build the whole project again from scratch, follow [BUILD_GUIDE.md](BUILD_GUIDE.md).**
 
 ---
 
@@ -180,6 +180,11 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - **The map now fades into the dark map when zoomed out** (problem 51): a soft glow in the map's own colours, which fades away within 8 km past the edge. It isn't data, and the panel says so.
 - **The Urdu لاہور on the start screen** is a little stronger: 17% instead of 7%, still behind everything (problem 52). The stronger word showed doubled patches where ہ meets و; it's now faded as one piece, which fixes that (problem 53).
 - **Added 1 check** that the glow surrounds the map and fades to nothing. **32 automatic checks** now.
+
+### Credits in the menu, and a build guide (12 December 2026)
+- **"Credits" is now in the top menu** on every page (problem 54), and the school search box is gone from the Alerts form (problem 55). Published.
+- **Wrote [BUILD_GUIDE.md](BUILD_GUIDE.md):** how to build the whole project again from an empty folder, in 46 steps, with what went wrong at each one. Every number and command in it was checked against the code and the model's saved results.
+- **That check found one out-of-date number** (problem 56).
 
 ---
 
@@ -533,6 +538,11 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - *What happened:* the owner didn't want a school search on the Alerts page. Alerts aren't running yet, so the box did nothing anyway.
 - *What we did:* removed it. The form now asks only for an email and an alert level, and the consent line no longer says "this school".
 
+**56. The docs' station-check number was out of date.**
+- *What happened:* the docs said the street map ranks the Lahore stations with ρ 0.73 (satellite alone 0.25). The model's current results say 0.70 against 0.20.
+- *Why:* the map was rebuilt later on 11 December (after problem 40), when the archive had a few more readings (9–14 per station instead of about 13). The docs kept the first number. With so few hours, the exact number moves.
+- *What we did:* the build guide gives the current number, and MODEL.md and PLAN.md now mention both. The finding hasn't changed: the street map ranks the stations better than the satellite alone. The website doesn't show this number, so it needed no change.
+
 ---
 
 ## 6. What the data tells us so far
@@ -594,6 +604,7 @@ These are early numbers from the inputs, before the model is built.
 | `tests/` | 32 automatic checks: the model's building blocks, the known-answer test, the website's data files, and the real Lahore results (where built). Run with `python -m pytest tests`. |
 | `.github/workflows/tests.yml` | Runs the automatic tests on GitHub whenever the model code or tests change. |
 | `docs/MODEL.md` | How the model works, in plain English. |
+| `docs/BUILD_GUIDE.md` | How to build the whole project again from scratch, step by step. |
 | `space/` | The website: server (`app.py`), station reader (`epa.py`), and the front end (`static/`). |
 | `jobs/archive_stations.py` | The station archiver: saves every new station reading to `stations/YYYY/MM/DD/HHMM.csv`, and the current readings to `latest.json`. |
 | `jobs/run_archiver.py` | Runs the archiver on this PC (or another device) and pushes the readings to GitHub. Logs to `logs/archiver.log`. |
@@ -620,7 +631,7 @@ How to rebuild everything is in the main [README](../README.md).
 ## 8. Rules we follow
 
 - **Independent.** Every page says "independent project, not an official advisory". No Punjab EPA logos or branding.
-- **Credit everyone.** Every data source is credited on the website (Method page → Data & credits) and in [DATA_SOURCES.md](DATA_SOURCES.md).
+- **Credit everyone.** Every data source is credited on the website ("Credits" in the top menu) and in [DATA_SOURCES.md](DATA_SOURCES.md).
 - **Non-commercial.** Earth Engine and the school register are used under non-commercial terms.
 - **Passwords and accounts.** The project owner creates accounts and types passwords. Keys and tokens live only in secret stores (GitHub/Hugging Face secrets), never in code.
 - **Downloads.** Files are only downloaded with the owner's OK.

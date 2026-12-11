@@ -7,6 +7,7 @@ Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street ma
 > Independent project. Not an official air-quality advisory.
 
 ## Docs
+- [Build guide](docs/BUILD_GUIDE.md): how to build the whole project from scratch, step by step, with what went wrong at each step
 - [Project log](docs/PROJECT_LOG.md): the whole story in plain English — what we're doing, why, every problem we hit and how we fixed it
 - [How the model works](docs/MODEL.md): from the satellite's 5 km blur to a 100 m street map and a score for every school, in plain English
 - [Build and delivery plan](docs/PLAN.md): phases, CI/CD pipelines, quality gates, deployment
