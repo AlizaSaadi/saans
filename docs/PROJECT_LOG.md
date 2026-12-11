@@ -178,7 +178,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
     - the credits are complete.
   - **Fixed:** eight places where the text said more than the data supports. The biggest was the Alerts page, which described a service that doesn't run yet and showed a made-up "1.4×".
 - **The map now fades into the dark map when zoomed out** (problem 51): a soft glow in the map's own colours, which fades away within 8 km past the edge. It isn't data, and the panel says so.
-- **The Urdu لاہور on the start screen** is a little stronger: 17% instead of 7%, still behind everything (problem 52).
+- **The Urdu لاہور on the start screen** is a little stronger: 17% instead of 7%, still behind everything (problem 52). The stronger word showed doubled patches where ہ meets و; it's now faded as one piece, which fixes that (problem 53).
 - **Added 1 check** that the glow surrounds the map and fades to nothing. **32 automatic checks** now.
 
 ---
@@ -520,6 +520,10 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 **52. The Urdu لاہور on the start screen was barely visible.**
 - *Why:* it was drawn at 7% strength, under the smog effect.
 - *What we did:* 17%. It's readable through the smog, but still behind the headline and the map.
+
+**53. At 17%, the ہ and و in لاہور looked doubled where they meet.**
+- *Why:* in Nastaliq script, letters overlap on purpose; here ہ tucks into و. The word was drawn in a see-through colour, so the browser painted each letter separately, and where two letters overlap the colour was added twice, which left a brighter patch. At 7% it was too faint to notice.
+- *What we did:* the word is now drawn in a solid colour, and the whole word is faded to 17% as one piece. Overlaps can't double that way.
 
 ---
 

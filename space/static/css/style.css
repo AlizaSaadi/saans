@@ -66,12 +66,14 @@ button, input, select { font: inherit; color: inherit; }
   font-family: var(--urdu);
   font-size: clamp(9rem, 24vw, 26rem);
   line-height: 1.6;
-  color: rgba(239, 230, 214, 0.17);   /* readable through the smog, still behind everything else */
+  /* Solid colour, faded as one piece with opacity. Nastaliq letters overlap on purpose (ہ tucks into
+     و); with a see-through colour each letter is painted separately, so the overlaps show doubled. */
+  color: var(--paper);
   pointer-events: none;
   opacity: 0;
   transition: opacity 1.6s var(--ease-out);
 }
-body[data-page="home"] .watermark { opacity: 1; }
+body[data-page="home"] .watermark { opacity: 0.17; }   /* readable through the smog, still behind everything */
 
 #smog { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 body.is-transitioning #smog { z-index: 6; }
