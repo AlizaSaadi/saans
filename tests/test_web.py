@@ -63,3 +63,45 @@ def test_site_files_are_up_to_date_with_the_model(schools):
         model = {(r["name"], round(float(r["lon"]), 5), round(float(r["lat"]), 5)): round(float(r["no2"])) for r in csv.DictReader(f)}
     site = {(s["name"], s["lon"], s["lat"]): s["no2"] for s in schools}
     assert site == model, "run python scripts/web_export.py after changing the model"
+
+
+@pytest.fixture(scope="module")
+def monthly():
+    return json.loads((WEB / "schools_monthly.json").read_text(encoding="utf-8"))
+
+
+def test_monthly_values_line_up_with_the_schools(meta, schools, monthly):
+    months = meta["monthly"]["months"]
+    assert [m["month"] for m in months] == monthly["months"]
+    assert len(monthly["months"]) >= 12                       # a full year for the chart
+    assert len(monthly["rows"]) == len(schools)
+    for s, row in zip(schools, monthly["rows"]):
+        assert len(row) == len(months), s["name"]
+        assert all(v is None or 0 < v < 2000 for v in row), s["name"]
+    # Winter months (Nov-Feb) average out close to the winter map at each school: the same method
+    # on the same days, so a big gap would mean the rows were shuffled.
+    winter = [k for k, m in enumerate(monthly["months"]) if m[5:] in ("11", "12", "01", "02")][:4]
+    gaps = sorted(abs(sum(row[k] for k in winter) / len(winter) - s["no2"]) / s["no2"]
+                  for s, row in zip(schools, monthly["rows"]))
+    assert gaps[len(gaps) // 2] < 0.08
+
+
+def test_typical_school_is_highest_in_winter(meta):
+    typical = {m["month"][5:]: m["typical"] for m in meta["monthly"]["months"]}
+    assert min(typical[k] for k in ("12", "01")) > max(typical[k] for k in ("06", "07", "08"))
+
+
+MONTHLY = ROOT / "outputs" / "model" / "monthly.json"
+
+
+@pytest.mark.skipif(not MONTHLY.exists(), reason="model outputs not built here")
+def test_monthly_file_is_up_to_date_with_the_model(monthly):
+    model = json.loads(MONTHLY.read_text(encoding="utf-8"))
+    assert sorted(map(tuple, monthly["rows"])) == sorted(map(tuple, model["schools"].values())), \
+        "run python scripts/web_export.py after model_monthly.py"
+
+
+@pytest.mark.skipif(not MONTHLY.exists(), reason="model outputs not built here")
+def test_every_month_keeps_the_satellite_total():
+    for m in json.loads(MONTHLY.read_text(encoding="utf-8"))["months"]:
+        assert abs(m["total_kept"]) < 0.005, m["month"]       # same rule as the winter map

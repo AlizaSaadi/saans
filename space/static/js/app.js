@@ -65,7 +65,11 @@ let mapReady = false;
 const model = createModel({
   $, $$, esc: (s) => esc(s), reduced: REDUCED,
   getMap: () => map,
-  getPadding: () => (innerWidth <= 900 ? { top: 0, left: 0, right: 0, bottom: innerHeight * 0.46 } : panelPadding('map')),
+  // Frame a picked school in the open space: between the panel and the search card on wide
+  // screens, between the search bar and the card sheet on phones.
+  getPadding: () => (innerWidth <= 900
+    ? { top: 200, left: 0, right: 0, bottom: innerHeight * 0.58 }
+    : { left: Math.min(460, innerWidth * 0.4), right: Math.min(420, innerWidth * 0.32), top: 40, bottom: 40 }),
 });
 
 function initMap() {
@@ -75,6 +79,7 @@ function initMap() {
     style: STYLE_URL,
     ...VIEWS.home,
     maxPitch: 75,
+    maxZoom: 17.5, // the basemap's data stops at zoom 15; past 17.5 nothing new appears
     attributionControl: false,
     pixelRatio: Math.min(devicePixelRatio || 1, 1.5),
     fadeDuration: 0,
@@ -519,6 +524,7 @@ async function go(next, { intro = false } = {}) {
   if (next === 'map') model.sharpen();
   state.page = next;
   state.busy = false;
+  if (next === 'map' && state.findOnArrival) { state.findOnArrival = false; $('#schoolSearch').focus(); }
 
   // A hash change that arrived mid-transition wins.
   const want = pageFromHash();
@@ -528,6 +534,18 @@ async function go(next, { intro = false } = {}) {
 addEventListener('hashchange', () => go(pageFromHash()));
 
 /* ── Controls ──────────────────────────────────────────────── */
+
+// "Find a school" on the home page: go to the map and put the cursor in the search bar.
+$$('[data-find]').forEach((a) => a.addEventListener('click', () => {
+  if (state.page === 'map' && !state.busy) $('#schoolSearch').focus();
+  else state.findOnArrival = true;
+}));
+// "/" jumps to the school search on the map page.
+addEventListener('keydown', (e) => {
+  if (e.key !== '/' || state.page !== 'map' || e.target.closest?.('input, textarea, select')) return;
+  e.preventDefault();
+  $('#schoolSearch').focus();
+});
 
 $$('input[name="threshold"]').forEach((r) => r.addEventListener('change', () => {
   state.threshold = Number(r.value);

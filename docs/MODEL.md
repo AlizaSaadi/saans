@@ -1,6 +1,6 @@
 # How the Saans model works (in plain English)
 
-This page explains how Saans turns a blurry satellite picture of NO₂ into a 100 m street map of Lahore, and how it scores every school. It is written for someone new to all of this. The code is in `scripts/model_common.py`, `model_fit.py`, `model_map.py`, `model_figures.py` and `model_known_answer.py`, and the automatic tests are in `tests/`.
+This page explains how Saans turns a blurry satellite picture of NO₂ into a 100 m street map of Lahore, and how it scores every school. It is written for someone new to all of this. The code is in `scripts/model_common.py`, `model_fit.py`, `model_map.py`, `model_figures.py`, `model_known_answer.py` and `model_monthly.py`, and the automatic tests are in `tests/`.
 
 First version: 11 December 2026.
 
@@ -190,6 +190,26 @@ The real test of sharpening is the ground stations, because only they measure at
 - **GT Road reads oddly low** (about 7 µg/m³, the lowest in Lahore, on one of the busiest roads). Its readings do move, so the rule keeps it. We don't drop a station just because it disagrees with the model.
 - **The result doesn't hinge on the odd sensors.** We tried it with and without Barki Road and GT Road, and with all hours or midday hours only (when the satellite passes). In every version, the street map ranked the stations better than the satellite alone (ρ 0.74–0.95, against 0.21–0.72).
 
+### Step 10. Month by month
+
+The school card on the website shows NO₂ for every month from November 2025 to November 2026. These come from running the same model once per month (`scripts/ee_monthly.py`, then `scripts/model_monthly.py`):
+- **The satellite and the wind for each month** come from Earth Engine, with the same quality filter as the winter map.
+- **The recipe is learned again every month.** NO₂ behaves differently in summer: strong sunlight breaks it down faster and the air mixes higher, so less of it piles up near roads. A winter recipe would paint winter-style road hotspots onto July.
+- **The blur sizes are kept from the winter fit** (5 km, 20 km, 6 km downwind), because one month of readings is too noisy to measure them again. Each month uses its own wind direction.
+- **Sharpening and the honesty check are the same as for the winter map.** Every month keeps the satellite's total within 0.01%.
+
+What it shows:
+
+| | Nov–Feb | Apr–Aug |
+|---|---|---|
+| Typical Lahore school (µmol/m²) | 146–239 | 61–90 |
+| Share of the satellite's NO₂ made nearby (Lahore) | 21–32% | 3–14% |
+| How well the recipe fits (R²) | 0.74–0.83 | 0.48–0.68 |
+
+- **NO₂ at the typical school is about 4 times higher in December (239) than in August (61).**
+- **Roads matter most in winter.** In summer the street detail is weaker and less certain.
+- **Each month ranks schools much like the winter map** (ρ 0.75–0.96), least so in July and August. Averaging the four winter months gives almost exactly the winter map's order (ρ 0.998), a check that the monthly runs line up.
+
 ---
 
 ## 5. Testing the model
@@ -226,7 +246,7 @@ What this tells us:
 
 ### Automatic tests
 
-The folder `tests/` holds 27 automatic checks (23 for the model, plus 4 that the website's files match it). They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
+The folder `tests/` holds 31 automatic checks (23 for the model, plus 8 that the website's files match it, including the monthly values). They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
 - **The building blocks:**
   - spreading never creates or loses NO₂;
   - blurring a sum equals summing the blurs (the reason the whole method works);
@@ -268,7 +288,7 @@ The folder `tests/` holds 27 automatic checks (23 for the model, plus 4 that the
 - **The worst roadside spots are still understated.** The satellite sees a column of air, not nose height, and our spreading distance is borrowed from studies elsewhere.
 - **Brick kilns, factories and power plants aren't in our clues.** Their NO₂ is kept, but smooth, at the satellite's blur.
 - **The road map stops at the Indian border.** The 11% of the box across the border is left blank. NO₂ blowing in from India is kept in the smooth part.
-- **One winter only** (November 2025 to February 2026).
+- **The main map is one winter** (November 2025 to February 2026). The monthly values (step 10) reuse the winter's blur sizes, and summer months fit less well.
 - **School positions:** government school positions are from 2017, 135 schools have only approximate positions, and small private schools are missing.
 
 ---
@@ -280,7 +300,7 @@ The folder `tests/` holds 27 automatic checks (23 for the model, plus 4 that the
    - Fit the link between the two, and report how good that fit is.
    - Then each school can be compared with WHO's 10 µg/m³ guideline and the 20, 30 and 40 targets.
 2. **Repeat the station check** with weeks of data instead of hours.
-3. ~~Put the map on the website.~~ Done: the Map page has the street map, a satellite-to-street "Sharpen" slider, every school as a dot, school search and a card for each school (`scripts/web_export.py` makes the files).
+3. ~~Put the map on the website.~~ Done: the Map page has the street map, a satellite-to-street "Sharpen" slider, every school as a dot, a school search bar, and a card for each school with a month-by-month chart (`scripts/web_export.py` makes the files).
 
 ---
 
@@ -291,6 +311,8 @@ python scripts/model_fit.py            # ~1.5 minutes: measure the blur, fair te
 python scripts/model_map.py            # seconds: 100 m map, schools, checks -> outputs/model/
 python scripts/model_figures.py        # the maps and test pictures on this page -> docs/img/
 python scripts/model_known_answer.py   # ~10 seconds: the made-up city test and its picture
+python scripts/ee_monthly.py           # ~15 seconds (Earth Engine): satellite + wind per month -> data/ee/
+python scripts/model_monthly.py        # ~10 seconds: the model month by month -> outputs/model/monthly.json
 python scripts/web_export.py           # seconds: the files the website loads -> space/static/data/model/
 python -m pytest tests                 # ~10 seconds: all automatic checks
 ```

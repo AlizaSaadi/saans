@@ -67,7 +67,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 | **7. Translate** | Compare with ground stations to turn satellite units into µg/m³, the air people breathe. Needs a few weeks of station readings and the satellite for the same weeks. | ⏳ Waiting for station data |
 | **8. Read at schools** | For every school: a best estimate, a low–high range, and its rank against other Lahore schools. Comparing with WHO's 10 and the 20, 30 and 40 targets waits for step 7. | ✅ Done (ranks); ⏳ µg/m³ |
 | **9. Test** | Leave-one-city-out test: R² 0.91 against 0.07 for filling the hole from the countryside. First station check: the street map ranks 11 Lahore stations far better than the satellite alone (ρ 0.73 vs 0.25), from only hours of readings. | ✅ Done; repeat with more station data |
-| **10. Show** | Put it on the website: the street map, a satellite-to-street "Sharpen" slider, every school as a dot, school search and a card for each school. | ✅ Done |
+| **10. Show** | Put it on the website: the street map, a satellite-to-street "Sharpen" slider, every school as a dot, a school search bar over the map, and a card for each school with its NO₂ month by month. | ✅ Done |
 
 **Why this way?** It is a well-known approach in air-pollution research ("downscaling" plus "land-use regression"). It needs no sensors of our own, only free data, and it can be built in days. The full explanation, with numbers and pictures, is in [MODEL.md](MODEL.md).
 
@@ -147,6 +147,22 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - **Checked in a browser** on a large screen and a phone-sized screen: search, card, slider, filters, hover and other pages all work, with no errors. Fixed three small display problems found on the way (problem 44).
 - **Added 4 checks** that the website's files match the model (`tests/test_web.py`). These run on GitHub too, because the files are in the repository.
 - **Fixed a mix-up in this log:** the end of problem 39 had landed at the end of problem 41.
+
+### More detail, a search bar, and NO₂ month by month (11 December 2026, late night)
+- **Feedback:** zoomed in, the map showed too little (streets, buildings), and finding a school should be easier, with a chart of its NO₂ through the year.
+- **Zoomed in, the map now shows the city** (problem 45):
+  - every street, getting wider as you zoom in;
+  - building outlines;
+  - street and place names in English.
+  - The street map fades a little as you zoom in, so the streets show through.
+- **A search bar over the map** (problem 46): top right on large screens, top on phones. Pick a school and the map flies there, with its card under the search bar (on phones, the card slides up from the bottom). Press "/" to jump to it. The home page has a new "Find a school" button.
+- **NO₂ month by month** (problem 47):
+  - `scripts/ee_monthly.py` gets the satellite's NO₂ and the midday wind for each month from November 2025 to November 2026, from Earth Engine (15 seconds).
+  - `scripts/model_monthly.py` runs the model again for each month: it learns the recipe from that month's satellite readings and wind, sharpens Lahore to 100 m, and reads every school (11 seconds).
+  - The school card now has a bar chart: this school's NO₂ in each month, with a line for the typical Lahore school. Point at a bar to see the numbers.
+  - The website loads the monthly numbers (126 KB) only when a card first opens.
+- **Checked in a browser** on a large screen and a phone-sized screen: zooming in, search, keyboard, card, chart, and the home page all work, with no errors. Fixed three small problems on the way (problem 49).
+- **Added 4 checks** of the monthly files: they line up with the schools, the winter months agree with the winter map, NO₂ is highest in winter, and every month keeps the satellite's total. **31 automatic checks** now.
 
 ---
 
@@ -413,6 +429,48 @@ It is a portfolio project: built by one person, in Python, with free data and fr
   - The rank is shown as "higher than 99%" at most.
   - The legend got a dark glass backing, like the side panel.
 
+### More detail and monthly charts
+
+**45. Zoomed in, the map showed almost no streets or buildings.**
+- *What happened:* zooming in on a school showed an orange glow and dots, but hardly any streets, buildings or names.
+- *Why:*
+  - the dark base map only draws small streets from very close in;
+  - we had hidden its names to keep the 3D city view clean;
+  - the street-map picture sat on top of what was left.
+- *What we did:*
+  - Added our own street layer: every street, thin from afar, wider as you zoom in. Each street is a light line with a dark edge, so it shows on both ends of the colour scale.
+  - Added building outlines from street level, and turned street and place names back on (in English) on the Map page. Village and neighbourhood names appear only once you zoom in, so the city view isn't buried in names.
+  - The street map fades a little as you zoom in, so the city shows through it.
+  - The map can't zoom in further than the base map has detail for.
+  - The home page is unchanged.
+
+**46. The school search was easy to miss.**
+- *What happened:* the search box was inside the side panel, under the introduction. On a phone it was below the visible part of the panel.
+- *What we did:* the search is now its own bar over the map (top right on large screens, top on phones), with the school's card under it. "/" jumps to it, and the home page has a "Find a school" button that opens the map with the cursor in the search bar.
+
+**47. Does the recipe stay the same all year?**
+- *What happened:* the school card was to show NO₂ month by month, but the model was built for one winter.
+- *Why it matters:* in summer, strong sunlight breaks NO₂ down faster and the air mixes higher, so less NO₂ piles up near roads. Using the winter recipe for July would paint winter-style road hotspots onto summer.
+- *What we did:*
+  - The recipe is learned again for every month, from that month's satellite readings and wind. The blur sizes (5 km, 20 km, 6 km downwind) are kept from the winter fit, because one month's map is too noisy to measure them again.
+  - **The share made nearby falls in summer**, as expected: about 21–32% of what the satellite sees over Lahore from November to February, but only 3–9% from April to July.
+  - **Summer recipes fit less well:** R² 0.48–0.68 from April to August, against 0.74–0.83 from November to February. Street-level differences in summer are less certain, and the chart says so.
+  - **Check:** averaging the four winter months ranks the schools almost exactly like the winter map (ρ 0.998). Every month keeps the satellite's total within 0.01%.
+  - The chart can dim months where clouds left too few readings. None needed it: even foggy January had a median of 16 clear readings per 1 km square.
+
+**48. The first monthly Earth Engine run stopped at once.**
+- *What happened:* "No module named 'ee'".
+- *Why:* it was started with the project's own Python environment (`.venv`), which doesn't have the Earth Engine library. All earlier Earth Engine scripts were run with this PC's main Python, which has it.
+- *What we did:* ran it the same way as the earlier ones. Nothing was installed or changed.
+
+**49. Three small display problems found in the browser.**
+- *What happened:*
+  - On phones, the card scrolled on into empty space below the chart.
+  - Long school names in the search bar ran into its "×" button.
+  - Neighbourhood and village names covered the whole city view.
+- *Why (first one):* a hidden table, which lets screen readers read the chart's numbers, still took up room. Hidden tables ignore the "1 pixel tall" trick that works for other hidden text.
+- *What we did:* the hidden table now sits in a hidden box; long names end in "…"; small place names wait until you zoom in.
+
 ---
 
 ## 6. What the data tells us so far
@@ -443,6 +501,11 @@ These are early numbers from the inputs, before the model is built.
 - **Private schools sit higher than government schools** (median 190 against 162), probably because private schools cluster on commercial main roads.
 - These are still satellite units (µmol/m²), good for ranking places but not yet comparable with WHO limits (problem 36).
 
+**Month by month (November 2025 to November 2026; problem 47):**
+- **NO₂ at the typical Lahore school is about 4 times higher in December than in August:** 239 against 61 µmol/m². It's high from November to February, drops sharply in March, stays low through the monsoon, and climbs again from October.
+- **Schools near roads stand out most in winter.** In summer the whole city flattens out: the middle 80% of schools span 131–312 in December, but only 45–70 in August.
+- **The order of schools stays broadly the same.** Each month ranks the schools much like the winter map (ρ 0.75–0.96), least so in the monsoon months of July and August. So the winter map is a fair, but not perfect, guide to which schools are worst off all year.
+
 ---
 
 ## 7. Files: what each one does
@@ -462,9 +525,11 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/model_map.py` | Draws the 100 m Lahore map (100 versions), checks it against the satellite and the stations, scores every school → `outputs/model/`. |
 | `scripts/model_figures.py` | Draws the two model pictures → `docs/img/`. |
 | `scripts/model_known_answer.py` | The known-answer test: a made-up city with a true street map we wrote ourselves. It checks that the model can recover it, and draws its picture. |
-| `scripts/web_export.py` | Turns the model's results into the files the website loads → `space/static/data/model/` (two map pictures, the school list, and a small description). |
-| `space/static/js/model.js` | The street map on the website: layers, Sharpen slider, school dots, search and school card. |
-| `tests/` | 27 automatic checks: the model's building blocks, the known-answer test, the website's data files, and the real Lahore results (where built). Run with `python -m pytest tests`. |
+| `scripts/ee_monthly.py` | Downloads the satellite's NO₂ and the midday wind for each month, November 2025 to November 2026 → `data/ee/monthly_punjab_1km.tif`. |
+| `scripts/model_monthly.py` | Runs the model again for each month and reads every school → `outputs/model/monthly.json`. |
+| `scripts/web_export.py` | Turns the model's results into the files the website loads → `space/static/data/model/` (two map pictures, the school list, the monthly values, and a small description). |
+| `space/static/js/model.js` | The street map on the website: layers, streets and buildings when zoomed in, Sharpen slider, school dots, search bar, and the school card with its monthly chart. |
+| `tests/` | 31 automatic checks: the model's building blocks, the known-answer test, the website's data files, and the real Lahore results (where built). Run with `python -m pytest tests`. |
 | `.github/workflows/tests.yml` | Runs the automatic tests on GitHub whenever the model code or tests change. |
 | `docs/MODEL.md` | How the model works, in plain English. |
 | `space/` | The website: server (`app.py`), station reader (`epa.py`), and the front end (`static/`). |
@@ -508,7 +573,7 @@ How to rebuild everything is in the main [README](../README.md).
 
 - The satellite passes once a day at about 1:30 pm. It doesn't see the morning school run or the evening rush.
 - The satellite measures a column of air, not the air at nose height. Turning one into the other depends on the ground stations, and they have no public history.
-- For now we only look at one winter (2025–26).
+- The main map is one winter (2025–26). The monthly charts cover November 2025 to November 2026, but they reuse the winter's blur sizes, and summer months fit less well (problem 47).
 - A 100 m map still smooths out the very worst spots, right at the edge of a busy road.
 - Government school positions are from 2017. Schools opened since then may be missing.
 - Small private schools are still missing; there is no public list of them.
@@ -525,6 +590,6 @@ How to rebuild everything is in the main [README](../README.md).
 
 1. **Keep the station archive growing.** It's running on this PC. Keep the PC on around midday when possible. Check on 12 December that GitHub's daily check ran (problem 39).
 2. **Translate to µg/m³** once the archive has a few weeks: pull the satellite for the same weeks and fit the link (section 3, step 7). Then repeat the station check with weeks of data. After that, the "compare against" switch can count schools too (problem 42).
-3. **Set up the code properly:** browser tests for the website (search, slider, counts), and tests for the archiver. (The model's tests, the checks on the website's data files, the git repository, the separate Python environment and the live website are done.)
+3. **Set up the code properly:** browser tests for the website (search bar, card and chart, slider, counts), and tests for the archiver. (The model's tests, the checks on the website's data files, the git repository, the separate Python environment and the live website are done.)
 4. **Optional:** morning air alerts for schools.
 5. **Launch polish:** README with a short animation of the map, and a v1.0 release.

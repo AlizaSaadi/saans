@@ -50,6 +50,7 @@
         <p class="lede reveal" style="--i:2">Satellites see the city's NO₂ in 5&nbsp;km blocks. Saans sharpens it to 100&nbsp;m, then reads it at every school gate.</p>
         <div class="cta-row reveal" style="--i:3">
           <a class="btn btn--solid" href="#/map">Enter the map <span aria-hidden="true">→</span></a>
+          <a class="btn btn--ghost" href="#/map" data-find>Find a school</a>
           <a class="btn btn--ghost" href="#/method">How it works</a>
         </div>
       </div>
@@ -81,14 +82,6 @@
         <p class="body reveal" style="--i:2">A 100&nbsp;m street map of winter NO₂, sharpened from the satellite and read at <span id="schoolTotal">2,778</span> schools. Plus live hourly readings from the Punjab EPA monitors.</p>
 
         <div class="model reveal" style="--i:3" id="modelBox">
-          <div class="search">
-            <label class="layers-label" for="schoolSearch">Find a school</label>
-            <input id="schoolSearch" type="search" placeholder="Type a school's name" autocomplete="off" spellcheck="false"
-              role="combobox" aria-expanded="false" aria-controls="schoolResults" aria-autocomplete="list">
-            <ul class="search-results" id="schoolResults" role="listbox" aria-label="Matching schools" hidden></ul>
-          </div>
-          <article class="school-card" id="schoolCard" aria-live="polite" hidden></article>
-
           <div class="blend">
             <label class="layers-label" for="blend">Sharpen</label>
             <input type="range" id="blend" min="0" max="100" value="100" aria-valuetext="Blend between the satellite's view and the street map">
@@ -130,6 +123,19 @@
         <p class="fine reveal" style="--i:7">Hourly readings set against annual guideline values, so this is indicative only. Street map: Sentinel-5P satellite data sharpened by this project. Data: Punjab EPA, Copernicus and others (<button type="button" class="link" data-credits>all credits</button>). Independent project, not an official advisory.</p>
       </div>
 
+      <!-- School search: its own bar over the map, with the school's card under it -->
+      <div class="finder reveal" style="--i:2" id="finder">
+        <div class="search">
+          <svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg>
+          <label class="sr-only" for="schoolSearch">Find a school</label>
+          <input id="schoolSearch" type="search" placeholder="Find a school in Lahore" autocomplete="off" spellcheck="false"
+            role="combobox" aria-expanded="false" aria-controls="schoolResults" aria-autocomplete="list">
+          <kbd class="search-key" aria-hidden="true">/</kbd>
+          <ul class="search-results" id="schoolResults" role="listbox" aria-label="Matching schools" hidden></ul>
+        </div>
+        <article class="school-card" id="schoolCard" aria-live="polite" hidden></article>
+      </div>
+
       <div class="legend reveal" style="--i:4" aria-hidden="true">
         <span class="legend-bar"></span>
         <span class="legend-ticks"><i>0</i><i>10</i><i>20</i><i>30</i><i>40+</i></span>
@@ -147,7 +153,7 @@
             <li class="reveal" style="--i:2"><span class="step-n">01</span><h3>See</h3><p>TROPOMI on Sentinel-5P measures NO₂ over Lahore every afternoon. A whole winter is averaged onto a 1&nbsp;km grid, though each reading is really a 5&nbsp;km blur.</p></li>
             <li class="reveal" style="--i:3"><span class="step-n">02</span><h3>Learn</h3><p>Across central Punjab, a simple recipe learns how much NO₂ busy roads, buildings, people and night-time lights add, as the satellite sees them: blurred, and drifted 6&nbsp;km downwind.</p></li>
             <li class="reveal" style="--i:4"><span class="step-n">03</span><h3>Sharpen</h3><p>The recipe is applied to 100&nbsp;m maps of the same clues. Everything else stays as the satellite saw it, so no NO₂ is invented or lost.</p></li>
-            <li class="reveal" style="--i:5"><span class="step-n">04</span><h3>Check</h3><p>Hiding whole cities, it predicts them with R² 0.91. On a made-up city with a known answer, it recovers the street map with R² 0.98. Every school gets a value and a range.</p></li>
+            <li class="reveal" style="--i:5"><span class="step-n">04</span><h3>Check</h3><p>Hiding whole cities, it predicts them with R² 0.91. On a made-up city with a known answer, it recovers the street map with R² 0.98. Every school gets a value and a range, plus one for each month of the year.</p></li>
           </ol>
           <button type="button" class="credits-open reveal" style="--i:6" data-credits>Data sources &amp; credits <span aria-hidden="true">→</span></button>
         </div>

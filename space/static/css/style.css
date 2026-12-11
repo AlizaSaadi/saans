@@ -168,7 +168,9 @@ body:not(.is-intro) .loader { opacity: 0; }
 .page.is-active { visibility: visible; }
 .page.is-active .panel,
 .page.is-active .cta-row,
-.page.is-active .phone { pointer-events: auto; }
+.page.is-active .phone,
+.page.is-active .finder { pointer-events: auto; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 .page.is-leaving {
   filter: blur(18px);
@@ -348,13 +350,27 @@ body[data-page="map"] .stn.is-under .stn-ring { animation: none; opacity: 0; }
 .model.is-missing .model-missing { display: block; }
 .stations-label { margin-bottom: 10px; }
 
-.search { position: relative; margin-bottom: 16px; }
-.search input {
-  width: 100%; padding: 12px 14px; background: rgba(239, 230, 214, 0.05); border: 1px solid var(--line-strong); border-radius: 0;
-  color: var(--paper); font: inherit; font-size: 14px; outline: none; transition: border-color 0.25s, background 0.25s;
+/* School search: a bar over the map (top right), the school card under it */
+.finder {
+  position: absolute; top: var(--top); right: var(--gutter); width: min(390px, calc(100vw - 2 * var(--gutter)));
+  max-height: calc(100vh - var(--top) - 130px); display: flex; flex-direction: column; gap: 10px;
 }
-.search input::placeholder { color: var(--muted); }
-.search input:focus { border-color: var(--sodium); background: rgba(239, 230, 214, 0.08); }
+.search { position: relative; flex: none; }
+.search input {
+  width: 100%; padding: 15px 44px 15px 44px; background: var(--glass); border: 1px solid var(--line-strong); border-top: 1px solid var(--sodium);
+  border-radius: 0; color: var(--paper); font: inherit; font-size: 15px; outline: none; text-overflow: ellipsis;
+  backdrop-filter: blur(16px) saturate(115%); -webkit-backdrop-filter: blur(16px) saturate(115%);
+  transition: border-color 0.25s, background 0.25s;
+}
+.search input::placeholder { color: var(--paper-dim); }
+.search input:focus { border-color: var(--sodium); background: rgba(13, 11, 9, 0.9); }
+.search input::-webkit-search-cancel-button { filter: invert(0.85) sepia(0.4); cursor: pointer; }
+.search-icon { position: absolute; left: 15px; top: 50%; width: 18px; height: 18px; margin-top: -9px; fill: none; stroke: var(--sodium); stroke-width: 1.6; pointer-events: none; }
+.search-key {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%); padding: 2px 7px; border: 1px solid var(--line-strong);
+  font-family: var(--mono); font-size: 10px; color: var(--muted); pointer-events: none;
+}
+.search input:focus ~ .search-key, .search input:not(:placeholder-shown) ~ .search-key { display: none; }
 .search-results {
   position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 4px 0; list-style: none;
   max-height: 290px; overflow-y: auto; background: #15120f; border: 1px solid var(--line-strong); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
@@ -368,7 +384,11 @@ body[data-page="map"] .stn.is-under .stn-ring { animation: none; opacity: 0; }
 }
 .search-results i { grid-row: 1 / span 2; }
 
-.school-card { margin: 0 0 20px; padding: 16px 16px 14px; border: 1px solid var(--line-strong); border-left: 2px solid var(--sodium); background: rgba(239, 230, 214, 0.04); }
+.school-card {
+  min-height: 0; overflow-y: auto; padding: 18px 18px 16px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent;
+  background: var(--glass); border: 1px solid var(--line); border-left: 2px solid var(--sodium);
+  backdrop-filter: blur(16px) saturate(115%); -webkit-backdrop-filter: blur(16px) saturate(115%);
+}
 .school-card header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .school-card h3 { margin: 0; font-family: var(--serif); font-weight: 400; font-size: 23px; line-height: 1.08; }
 .sc-close { flex: none; width: 28px; height: 28px; margin: -4px -6px 0 0; background: none; border: 0; color: var(--paper-dim); font-size: 22px; line-height: 1; cursor: pointer; }
@@ -383,6 +403,29 @@ body[data-page="map"] .stn.is-under .stn-ring { animation: none; opacity: 0; }
 .sc-grid dt { font-family: var(--mono); font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .sc-grid dd { margin: 3px 0 0; font-size: 14px; color: var(--paper); }
 .sc-note { margin: 12px 0 0; font-size: 12px; color: var(--paper-dim); }
+
+/* Month-by-month chart in the school card */
+.sc-chart { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.ch-title { margin: 0 0 4px; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--paper); }
+.ch-title span { margin-left: 6px; letter-spacing: 0.04em; text-transform: none; color: var(--muted); }
+.ch-tip { min-height: 2.9em; margin: 0 0 4px; font-size: 12px; line-height: 1.45; color: var(--paper-dim); }
+.ch-tip b { font-weight: 500; color: var(--paper); }
+.ch { display: block; width: 100%; height: auto; overflow: visible; }
+.ch-grid { stroke: rgba(239, 230, 214, 0.08); stroke-width: 1; }
+.ch-base { stroke: rgba(239, 230, 214, 0.3); stroke-width: 1; }
+.ch-ytick, .ch-xtick, .ch-year { font-family: var(--mono); font-size: 8.5px; fill: var(--muted); }
+.ch-ytick { text-anchor: end; }
+.ch-xtick { text-anchor: middle; fill: var(--paper-dim); }
+.ch-bar { fill: var(--sodium); }
+.ch-bar.is-few { fill: rgba(255, 154, 60, 0.4); }
+.ch-typ { fill: none; stroke: var(--paper); stroke-width: 2; stroke-linecap: round; }
+.ch-hit { fill: transparent; cursor: default; outline: none; }
+.ch-hit.is-on { fill: rgba(239, 230, 214, 0.07); }
+.ch-hit:focus-visible { stroke: var(--sodium); stroke-width: 1; }
+.ch-key { display: flex; gap: 16px; margin: 6px 0 0; font-size: 11.5px; color: var(--paper-dim); }
+.ch-key span { display: inline-flex; align-items: center; gap: 6px; }
+.k-bar { width: 9px; height: 9px; border-radius: 2px 2px 0 0; background: var(--sodium); }
+.k-typ { width: 12px; height: 2px; background: var(--paper); }
 
 .blend { margin-bottom: 14px; }
 .blend input[type="range"] {
@@ -620,6 +663,11 @@ body:not([data-page="map"]) .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group
   .hint { display: none; }
 
   .map-panel { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 46vh; padding: 22px 16px; }
+  .finder { left: var(--gutter); right: var(--gutter); width: auto; max-height: none; }
+  .search input { padding-top: 12px; padding-bottom: 12px; }
+  .search-key { display: none; }
+  /* On phones the school card slides up over the panel as its own sheet. */
+  .school-card { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; max-height: 58vh; border-left: 1px solid var(--line); border-top: 2px solid var(--sodium); background: rgba(13, 11, 9, 0.94); }
   .stn-label { font-size: 9px; }
   .stn-label b { font-size: 11px; }
   .legend { display: none; }

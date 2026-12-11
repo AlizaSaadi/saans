@@ -73,5 +73,101 @@
   "station_rank_map": 0.7,
   "station_rank_satellite": 0.2,
   "stations": 11
+ },
+ "monthly": {
+  "file": "schools_monthly.json",
+  "months": [
+   {
+    "month": "2025-11",
+    "typical": 145.6,
+    "few_clear_days": false,
+    "readings": 31.0,
+    "local_share": 0.206
+   },
+   {
+    "month": "2025-12",
+    "typical": 239.1,
+    "few_clear_days": false,
+    "readings": 25.0,
+    "local_share": 0.32
+   },
+   {
+    "month": "2026-01",
+    "typical": 184.4,
+    "few_clear_days": false,
+    "readings": 16.0,
+    "local_share": 0.245
+   },
+   {
+    "month": "2026-02",
+    "typical": 156.5,
+    "few_clear_days": false,
+    "readings": 25.0,
+    "local_share": 0.255
+   },
+   {
+    "month": "2026-03",
+    "typical": 87.0,
+    "few_clear_days": false,
+    "readings": 23.0,
+    "local_share": 0.183
+   },
+   {
+    "month": "2026-04",
+    "typical": 85.1,
+    "few_clear_days": false,
+    "readings": 26.0,
+    "local_share": 0.056
+   },
+   {
+    "month": "2026-05",
+    "typical": 82.5,
+    "few_clear_days": false,
+    "readings": 32.0,
+    "local_share": 0.032
+   },
+   {
+    "month": "2026-06",
+    "typical": 89.9,
+    "few_clear_days": false,
+    "readings": 30.0,
+    "local_share": 0.034
+   },
+   {
+    "month": "2026-07",
+    "typical": 66.8,
+    "few_clear_days": false,
+    "readings": 17.0,
+    "local_share": 0.088
+   },
+   {
+    "month": "2026-08",
+    "typical": 61.2,
+    "few_clear_days": false,
+    "readings": 21.0,
+    "local_share": 0.14
+   },
+   {
+    "month": "2026-09",
+    "typical": 80.4,
+    "few_clear_days": false,
+    "readings": 24.0,
+    "local_share": 0.157
+   },
+   {
+    "month": "2026-10",
+    "typical": 95.5,
+    "few_clear_days": false,
+    "readings": 30.0,
+    "local_share": 0.089
+   },
+   {
+    "month": "2026-11",
+    "typical": 140.6,
+    "few_clear_days": false,
+    "readings": 27.0,
+    "local_share": 0.2
+   }
+  ]
  }
 }

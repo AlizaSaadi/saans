@@ -8,6 +8,8 @@ Writes to space/static/data/model/:
     satellite.png  what the satellite alone shows, same colours and frame, for comparison
     schools.json   every school with its estimate, range, rank and tier (compact rows)
     model.json     where the pictures go on the map, the colour scale, and a few headline numbers
+    schools_monthly.json   each school's value month by month (same order as schools.json), loaded
+                   only when a school's card opens (needs model_monthly.py; skipped if it hasn't run)
 
 The pictures are reprojected to Web Mercator so the map can lay them down as plain rectangles.
 Both use one colour scale, so the satellite-to-street blend on the site compares like with like.
@@ -72,8 +74,9 @@ def pictures() -> dict:
     }
 
 
-def schools() -> tuple[list, dict]:
-    """Compact rows: the site builds its map points and search list from these."""
+def schools() -> tuple[list, dict, list]:
+    """Compact rows: the site builds its map points and search list from these. Also returns the
+    school ids in the same order, to line up the monthly values."""
     sector = {"government": "Government", "government_unlisted": "Government (not in register)",
               "private_or_unknown": "Private or unknown"}
     rows, counts = [], {t: [0, 0] for t in TIERS}          # [all, sure]
@@ -83,21 +86,38 @@ def schools() -> tuple[list, dict]:
             tier = TIERS.index(r["tier"])
             counts[r["tier"]][0] += 1
             counts[r["tier"]][1] += sure != 0
-            rows.append([
+            rows.append([r["id"],
                 r["name"], sector[r["sector"]], r["type"].replace("_", " "), r["gender"],
                 round(float(r["lon"]), 5), round(float(r["lat"]), 5),
                 round(float(r["no2"])), round(float(r["no2_low"])), round(float(r["no2_high"])),
                 round(float(r["satellite"])), float(r["vs_typical"]), round(float(r["percentile"]), 1),
                 tier, sure, int(r["major_road_m"]), r["location"],
             ])
-    rows.sort(key=lambda x: x[0].lower())
-    return rows, counts
+    rows.sort(key=lambda x: (x[1].lower(), x[0]))
+    ids = [row.pop(0) for row in rows]
+    return rows, counts, ids
+
+
+def monthly(ids: list) -> dict | None:
+    """Month-by-month values for the school cards, if model_monthly.py has run."""
+    path = mc.OUT / "monthly.json"
+    if not path.exists():
+        return None
+    m = json.loads(path.read_text(encoding="utf-8"))
+    (WEB / "schools_monthly.json").write_text(json.dumps({
+        "months": [x["month"] for x in m["months"]],
+        "rows": [m["schools"][i] for i in ids],
+    }, separators=(",", ":")), encoding="utf-8")
+    return {"file": "schools_monthly.json",
+            "months": [{"month": x["month"], "typical": x["typical_school"], "few_clear_days": x["few_clear_days"],
+                        "readings": x["lahore_readings"], "local_share": x["local_share"]} for x in m["months"]]}
 
 
 def main() -> None:
     WEB.mkdir(parents=True, exist_ok=True)
     pic = pictures()
-    rows, counts = schools()
+    rows, counts, ids = schools()
+    by_month = monthly(ids)
     check = json.loads((mc.OUT / "map_check.json").read_text(encoding="utf-8"))
     fit = json.loads((mc.OUT / "fit.json").read_text(encoding="utf-8"))
     fields = ["name", "sector", "type", "gender", "lon", "lat", "no2", "low", "high", "satellite",
@@ -120,11 +140,13 @@ def main() -> None:
             "station_rank_satellite": check["stations_first_look"]["rho_satellite"],
             "stations": check["stations_first_look"]["stations"],
         },
+        "monthly": by_month,
     }
     (WEB / "model.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    for name in ["street.png", "satellite.png", "schools.json", "model.json"]:
-        print(f"  {name:14s} {(WEB / name).stat().st_size / 1024:7.0f} KB")
+    for name in ["street.png", "satellite.png", "schools.json", "schools_monthly.json", "model.json"]:
+        if (WEB / name).exists():
+            print(f"  {name:22s} {(WEB / name).stat().st_size / 1024:7.0f} KB")
     w, h = struct.unpack(">II", (WEB / "street.png").read_bytes()[16:24])
     print(f"Pictures {w} x {h} px; {pic['share_beyond_scale']:.1%} of the street map lies outside the colour scale.")
     print(f"{len(rows)} schools; tiers: " + ", ".join(f"{t} {c[0]} ({c[1]} sure)" for t, c in counts.items()))

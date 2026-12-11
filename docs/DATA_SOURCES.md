@@ -71,7 +71,7 @@ The dashboard table also lists **Egerton Road** (gases "Under Calibration") and 
 | Band | `tropospheric_NO2_column_number_density` (mol/m²), stored ×1e6 as **µmol/m²** |
 | Grid | about 1.1 km. The original satellite pixel is about 5.5 × 3.5 km |
 | Quality filter | Already applied in this product: pixels with `qa_value` below 0.75 are removed |
-| Period | Winter 2025–26: 1 Nov 2025 to 28 Feb 2026 |
+| Period | Winter 2025–26: 1 Nov 2025 to 28 Feb 2026 (the main map). Also each month separately from Nov 2025 to Nov 2026, with that month's ERA5-Land wind, for the school charts (`scripts/ee_monthly.py`; median 16–33 usable readings per pixel per month) |
 | How the mean is made | Sum of usable readings ÷ number of usable readings, built in 30-day pieces |
 | Usable readings | About **97 per pixel** over Lahore for the winter |
 | Licence | Copernicus Sentinel data, free and open. Credit: "Contains modified Copernicus Sentinel data 2025–2026" |
@@ -171,6 +171,7 @@ The register has no licence of its own, so the school data is fine for this **no
 ## 6. Checklist
 
 - [x] Satellite NO2 for winter 2025–26 over central Punjab (Earth Engine)
+- [x] Satellite NO2 and wind for each month, Nov 2025 to Nov 2026 (Earth Engine)
 - [x] Predictors at 100 m (Lahore) and 1 km (Punjab), plus values at every station
 - [x] Roads from OpenStreetMap on the same grids
 - [x] School layer: OSM + Overture + government register

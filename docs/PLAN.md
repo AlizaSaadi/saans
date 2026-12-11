@@ -11,7 +11,7 @@
 - **Station archive is running** (Phase 1, changed: see below). It saves every new reading twice an hour to the `station-archive` branch.
 - **The website is live:** [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/). It's a **static site** on GitHub Pages: it reads station data from the archive, so it needs no server. Every change to `space/static/` on `main` republishes it (`.github/workflows/pages.yml`).
 - **The model's first version is built** (Phase 5, method changed: see Phase 5 below). It's explained in plain English in [MODEL.md](MODEL.md). Still to do: translating to µg/m³, which needs a few weeks of station readings.
-- **The street map is on the website** (Phase 6, first version): a "Sharpen" slider from the satellite to the 100 m map, every school as a dot, school search and a card for each school.
+- **The street map is on the website** (Phase 6, first version): a "Sharpen" slider from the satellite to the 100 m map, streets and buildings when zoomed in, every school as a dot, a school search bar, and a card for each school with its NO₂ month by month.
 - **Next:** µg/m³ calibration once the station archive has a few weeks, then browser tests and launch polish.
 - The plain-English story of the project, with every problem and fix, is in [PROJECT_LOG.md](PROJECT_LOG.md).
 
@@ -255,6 +255,11 @@ Effort is in focused working days. **The minimum shippable product is Phases 0�
 >   - **school search** (type-ahead, keyboard support) and a **school card**: value and 5–95% range, × typical, rank, satellite-only value, distance to a major road.
 > - The Method page and the credits note describe the real model. The "soon" placeholders are gone.
 > - `tests/test_web.py`: the web files match the model (sizes, bounds, ranges, tier counts, up to date with `outputs/model/`).
+>
+> **Added after feedback (same day):**
+> - Streets (cased lines from z10), building outlines (z13+) and English labels on the Map page; the raster fades with zoom; max zoom 17.5 (PROJECT_LOG problem 45).
+> - The search moved out of the panel into a floating bar with the card under it (bottom sheet on phones); "/" shortcut; "Find a school" on the home page (problem 46).
+> - A month-by-month chart in the card, Nov 2025 – Nov 2026: `ee_monthly.py` (monthly NO₂ + ERA5-Land wind) → `model_monthly.py` (recipe refitted per month, winter blur kept) → `schools_monthly.json` (126 KB, lazy-loaded). Typical-school reference line, hover/focus values, hidden table for screen readers (problem 47).
 >
 > **Changed from the bullets below:**
 > - A blend slider instead of a swipe: the map is tilted, and a swipe would need two maps (PROJECT_LOG problem 43).

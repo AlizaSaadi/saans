@@ -15,7 +15,7 @@ Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street ma
 ## What's here
 | Path | What it is |
 |---|---|
-| [`space/static/`](space/static/) | The website: a static WebGL front end with the 100 m street map, every school, and school search. Station readings come from the archive's `latest.json` |
+| [`space/static/`](space/static/) | The website: a static WebGL front end with the 100 m street map, every school, a school search bar, and each school's NO₂ month by month. Station readings come from the archive's `latest.json` |
 | [`space/`](space/) | Also a small FastAPI server and Dockerfile, for local use or a paid Hugging Face Space |
 | [`jobs/`](jobs/) | Station archiver: runs twice an hour on the owner's PC, plus the daily check (`phone_setup.sh` is for a spare phone, not in use) |
 | [`scripts/`](scripts/) | Data steps (satellite and land data from Earth Engine, roads from OpenStreetMap, schools, preview maps) and the model (`model_*.py`) |
@@ -55,7 +55,9 @@ python scripts/model_fit.py           # ~1.5 minutes: learn and test the recipe 
 python scripts/model_map.py           # seconds: 100 m Lahore map + every school -> outputs/model/
 python scripts/model_figures.py       # the pictures in docs/MODEL.md -> docs/img/
 python scripts/model_known_answer.py  # ~10 seconds: made-up city test -> docs/img/
-python scripts/web_export.py          # seconds: street map + schools for the website -> space/static/data/model/
+python scripts/ee_monthly.py          # ~15 seconds: satellite NO2 + wind for each month -> data/ee/
+python scripts/model_monthly.py       # ~10 seconds: the model month by month -> outputs/model/monthly.json
+python scripts/web_export.py          # seconds: street map, schools, monthly values for the website -> space/static/data/model/
 ```
 
 ## Run the tests
