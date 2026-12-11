@@ -8,6 +8,7 @@ Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street ma
 
 ## Docs
 - [Project log](docs/PROJECT_LOG.md): the whole story in plain English — what we're doing, why, every problem we hit and how we fixed it
+- [How the model works](docs/MODEL.md): from the satellite's 5 km blur to a 100 m street map and a score for every school, in plain English
 - [Build and delivery plan](docs/PLAN.md): phases, CI/CD pipelines, quality gates, deployment
 - [Data sources](docs/DATA_SOURCES.md): where every dataset comes from, how to get it, and how to credit it
 
@@ -17,8 +18,8 @@ Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street ma
 | [`space/static/`](space/static/) | The website: a static WebGL front end. Station readings come from the archive's `latest.json` |
 | [`space/`](space/) | Also a small FastAPI server and Dockerfile, for local use or a paid Hugging Face Space |
 | [`jobs/`](jobs/) | Station archiver: runs twice an hour on the owner's PC, plus the daily check (`phone_setup.sh` is for a spare phone, not in use) |
-| [`scripts/`](scripts/) | Data steps: satellite and land data (Earth Engine), roads (OpenStreetMap), schools, preview maps |
-| [`docs/`](docs/) | Log, plan and data documentation |
+| [`scripts/`](scripts/) | Data steps (satellite and land data from Earth Engine, roads from OpenStreetMap, schools, preview maps) and the model (`model_*.py`) |
+| [`docs/`](docs/) | Log, model, plan and data documentation |
 | `data/`, `outputs/` | Built data and preview images (not in git; rebuild with the scripts) |
 
 **Station archive:** every Punjab EPA reading since 10 December 2026, on the [`station-archive`](https://github.com/AlizaSaadi/saans/tree/station-archive) branch.
@@ -38,7 +39,7 @@ the Geofabrik Pakistan extract (`data/osm/pakistan-*.osm.pbf` and `pakistan.poly
 `schools_pk.parquet` (`data/darbar/`). See [DATA_SOURCES.md](docs/DATA_SOURCES.md) for the links.
 
 ```bash
-pip install earthengine-api rasterio osmium pyproj pyarrow scipy numpy matplotlib
+pip install earthengine-api rasterio osmium pyproj pyarrow scipy numpy matplotlib scikit-learn
 earthengine authenticate
 export EE_PROJECT=your-project-id     # PowerShell: $env:EE_PROJECT = "your-project-id"
 
@@ -48,6 +49,10 @@ python scripts/osm_inputs.py          # ~2 minutes: roads + OSM schools -> data/
 python scripts/schools.py             # under a minute: one school list from 3 sources -> data/schools/
 python scripts/preview_inputs.py      # preview maps -> outputs/
 python scripts/preview_osm.py
+
+python scripts/model_fit.py           # ~1.5 minutes: learn and test the recipe -> outputs/model/fit.json
+python scripts/model_map.py           # seconds: 100 m Lahore map + every school -> outputs/model/
+python scripts/model_figures.py       # the pictures in docs/MODEL.md -> docs/img/
 ```
 
 ## Data credits

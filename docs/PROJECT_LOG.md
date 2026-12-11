@@ -4,7 +4,7 @@ This file tells the whole story of the project: what we are making, how it works
 
 **Keep it up to date:** when something new happens, add a line to the timeline (section 4). When something goes wrong, add it to the problem list (section 5) with the same three parts: *what happened*, *why*, *what we did*. Use short, simple sentences.
 
-Last updated: 10 December 2026.
+Last updated: 11 December 2026. **The model has its own plain-English page: [MODEL.md](MODEL.md).**
 
 ---
 
@@ -36,9 +36,14 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 | **Grid** | The chessboard of cells. Every layer uses exactly the same grid, so the squares line up perfectly. |
 | **Clue (predictor)** | A map layer that helps guess NO₂, like road length or how built-up a place is. |
 | **Model** | A computer program that learns the link between the clues and NO₂. |
-| **Random forest** | A common type of model. It is many simple "decision trees" that each make a guess, and the answer is their combined vote. |
-| **Quantile random forest** | The same, but it also gives a range (for example "between 35 and 50"), not just one number. That range is our **uncertainty**. |
-| **Kriging** | A way to spread leftover errors smoothly across a map, using the values nearby. |
+| **Random forest** | A common type of model. It is many simple "decision trees" that each make a guess, and the answer is their combined vote. The first plan used one; we switched (problem 32). |
+| **Quantile random forest** | The same, but it also gives a range (for example "between 35 and 50"), not just one number. Not used in the end. |
+| **Kriging** | A way to spread leftover errors smoothly across a map, using the values nearby. Not needed in the end: the satellite gives a value everywhere (see MODEL.md, step 6). |
+| **Recipe (our model)** | NO₂ = background + a × (major roads nearby) + b × (night-time light nearby) + … Every number is zero or more. |
+| **Blur / footprint** | The satellite's view is smeared over several km: each reading covers 3.5 × 5.5 km, and the air mixes. |
+| **Ridge penalty** | A setting that makes look-alike clues share the credit, instead of one clue taking all of it. |
+| **Uncertainty range** | We make the map 100 times with slightly different recipes. The spread between them (5th to 95th percentile) is the range. |
+| **ρ (rho)** | Rank agreement: do two lists put places in the same order? 1 = same order, 0 = no relation. |
 | **Calibration** | Converting satellite units into what people breathe (µg/m³), by comparing with ground stations. |
 | **Cross-validation, "leave one city out"** | A fair test. Hide one city, train the model on the others, then check how well it does on the hidden city. Repeat for each city. |
 | **Google Earth Engine** | Google's service that stores satellite data and does the heavy maths on Google's computers. Free for non-commercial use. |
@@ -56,15 +61,15 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 | **1. Look from space** | Take every usable TROPOMI reading from one winter (1 Nov 2025 to 28 Feb 2026) and average them. Winter is the smog season, when NO₂ is highest and schools need the information most. | ✅ Done |
 | **2. Collect clues** | Make 100 m maps of things that go with NO₂: roads (big and small), built-up area, building height, population, greenery, night lights, height of the ground, and wind. | ✅ Done |
 | **3. Find the schools** | Build one list of every school we can find, from three sources, without counting any school twice. | ✅ Done |
-| **4. Learn** | Teach the model how the clues explain the satellite's NO₂. We train on all of central Punjab at 1 km, not just Lahore, so it sees many towns and cities. The satellite sees a blurred ~5 km picture, so we blur the clues the same way while training, to compare like with like. | ⏳ Next |
-| **5. Sharpen** | Run the trained model on the 100 m clues over Lahore. This gives the sharp street-level map. | ⏳ Next |
-| **6. Stay honest** | Use kriging to fix leftover errors, so that if you average the 100 m map back up, it still matches what the satellite measured. The sharp map can move NO₂ around, but it can't invent or lose any. | ⏳ Next |
-| **7. Translate** | Compare with about 70 ground stations across Punjab to turn satellite units into µg/m³, the air people breathe. | ⏳ Next |
-| **8. Read at schools** | For every school: a best estimate, a low–high range, and how it compares to WHO's 10 and the 20, 30 and 40 targets. | ⏳ Next |
-| **9. Test** | Leave-one-city-out test. The sharp map must beat a simple blurred satellite map, and must rank the Lahore stations roughly right. | ⏳ Next |
+| **4. Learn** | Learn a simple recipe (a sum, every number zero or more) for how the clues explain the satellite's NO₂. We train on all of central Punjab at 1 km, not just Lahore, so it sees many towns. We blur the clues the way the satellite is blurred (measured from the data: 5 km for local NO₂, 20 km for regional haze, seen 6 km downwind), to compare like with like. | ✅ Done |
+| **5. Sharpen** | Apply the recipe to the 100 m clues over Lahore, spreading street-level NO₂ over about 150 m. Only the "made nearby" part is sharpened; background and regional haze stay smooth. | ✅ Done |
+| **6. Stay honest** | The smooth part is taken straight from the satellite, so the satellite, looking at our map, sees what it really saw (within 1.9%). The sharp map moves NO₂ around inside the blur, but can't invent or lose any. | ✅ Done |
+| **7. Translate** | Compare with ground stations to turn satellite units into µg/m³, the air people breathe. Needs a few weeks of station readings and the satellite for the same weeks. | ⏳ Waiting for station data |
+| **8. Read at schools** | For every school: a best estimate, a low–high range, and its rank against other Lahore schools. Comparing with WHO's 10 and the 20, 30 and 40 targets waits for step 7. | ✅ Done (ranks); ⏳ µg/m³ |
+| **9. Test** | Leave-one-city-out test: R² 0.91 against 0.07 for filling the hole from the countryside. First station check: the street map ranks 12 Lahore stations far better than the satellite alone (ρ 0.76 vs 0.30), from only hours of readings. | ✅ Done; repeat with more station data |
 | **10. Show** | Put it on the website: map, school search, before/after slider. | 🟡 Website built; model layers waiting |
 
-**Why this way?** It is a well-known approach in air-pollution research ("downscaling" plus "land-use regression"). It needs no sensors of our own, only free data, and it can be built in days.
+**Why this way?** It is a well-known approach in air-pollution research ("downscaling" plus "land-use regression"). It needs no sensors of our own, only free data, and it can be built in days. The full explanation, with numbers and pictures, is in [MODEL.md](MODEL.md).
 
 ---
 
@@ -101,6 +106,17 @@ It is a portfolio project: built by one person, in Python, with free data and fr
   - **GitHub checks every day at 15:45 PKT** that readings are still arriving, and emails if not (`.github/workflows/archive-check.yml`).
   - **The website became a static site.** It reads the readings from the archive's `latest.json`, so it needs no server. Tested locally: it shows "Live · 22:00 PKT".
   - **The website went live on GitHub Pages:** [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/). It republishes by itself whenever the website files change (`.github/workflows/pages.yml`). Checked in a browser: live readings, no errors.
+
+### Building the model (11 December 2026)
+- **Looked at the inputs first.** Found that 2% of Lahore's 100 m squares have more road than any 1 km square in central Punjab. A random forest can't predict beyond what it has seen, so we switched to a simple recipe: a sum where every number is zero or more (problem 32).
+- **Measured the satellite's blur from the data.** Local NO₂ is seen through about a 5 km blur, and regional haze through about 20 km. The satellite sees NO₂ about 6 km downwind of where it's made, because the midday wind blows towards the east-south-east (problem 33).
+- **Learned the recipe on 39,075 squares of 1 km across central Punjab.** Major roads and night-time activity clearly add NO₂. Local residential streets add none. Look-alike clues share the credit through a "ridge" setting (problem 34).
+- **Fair test (leave one city out):** hiding each of 11 towns and predicting it from the rest gives R² **0.91**. Filling the hole from the countryside gives 0.07, and a random forest 0.63. Lahore, hidden completely, came out within about 5% of its true average.
+- **Drew Lahore at 100 m**, kept to the satellite: seen the satellite's way, the map matches it within 1.9% (problem 35). Made it 100 times to get an uncertainty range.
+- **Scored all 2,778 schools.** Schools within 100 m of a major road average about a third more NO₂ than schools 500 m or more away.
+- **First station check:** the street map ranks 12 Lahore stations much better than the satellite alone (ρ 0.76 against 0.30). That's from only about 11 hours of readings, so it's a first look.
+- **Turning satellite units into µg/m³ has to wait** for a few weeks of station readings (problem 36).
+- Wrote [MODEL.md](MODEL.md), a plain-English page about the model, with two pictures.
 
 ---
 
@@ -261,6 +277,37 @@ It is a portfolio project: built by one person, in Python, with free data and fr
   Termux can't read photos, messages or other apps without permission (and we never asked for any). Even so, that's a lot to ask of a phone with banking and messaging apps on it.
 - *What we did:* kept the job on the PC. We kept the phone script for a **spare** phone with nothing personal on it, and removed the automatic code download from it: the phone now only runs code someone has deliberately updated.
 
+### Building the model
+
+**32. The planned random forest couldn't reach Lahore's worst spots.**
+- *What happened:* the plan said "train a random forest at 1 km, apply it at 100 m". Before building it, we compared the clues at the two sizes.
+- *Why it's a problem:*
+  - A random forest can only predict values it has seen while learning.
+  - At 100 m, 2% of Lahore's squares have more road than any 1 km square anywhere: a square on a big road is "all road", while a 1 km square averages it with quiet blocks.
+  - The forest would flatten exactly the roadside spots we care about. In the fair test, it guessed Lahore 46 units too low.
+  - It also doesn't "blur" the same way the satellite does, so learning from a blurry picture and applying it to a sharp one isn't consistent.
+- *What we did:* used a plain sum with every number zero or more. A sum gives the same answer whether you blur before or after, so learning from the blurry satellite and applying the recipe to sharp 100 m clues is consistent. In the fair test, it beat the forest by a wide margin (error 10 against 20).
+
+**33. The satellite sees NO₂ in the wrong place, a few km downwind.**
+- *What happened:* blurring the clues the same way all round fitted the satellite only so well.
+- *Why:* the satellite passes at about 1:30 pm. By then, the midday wind (towards about 107°, east-south-east) has carried NO₂ several km from where it was made. Also, two kinds of NO₂ are mixed together: local NO₂ (a few km of blur) and regional haze (tens of km).
+- *What we did:* measured both from the data. The best fit is a local blur of 5 km and a regional blur of 20 km, seen 6 km downwind (R² 0.85). Shifting the clues upwind instead makes the fit much worse (0.64 against 0.83), which confirms the wind really is the cause. Only the local part is sharpened.
+
+**34. Look-alike clues made the recipe pick one almost at random.**
+- *What happened:* the first recipe gave all the local credit to night-time light and none to buildings or residents.
+- *Why:* once blurred, built-up land, residents, local streets and night-time light are almost the same map (correlation 0.88–0.97). The satellite can't tell which one actually makes the NO₂.
+- *What we did:* added a "ridge" setting that makes look-alike clues share the credit. We chose its strength with the fair test: the most sharing that didn't make the predictions worse (0.1). We also refit the recipe 200 times on reshuffled land, to show how sure we are of each number.
+
+**35. A plain 1 km comparison with the satellite would be unfair.**
+- *What happened:* averaging the 100 m map back to 1 km differs from the satellite's 1 km values by 17% on average.
+- *Why:* the satellite's "1 km" value isn't a 1 km measurement. It's a 5 km blur stored on a 1 km grid. Forcing every 1 km block to match it would paint the blur back onto the map.
+- *What we did:* check the map the way the satellite sees it (same blur, same wind shift). The largest difference is then 1.9% (limit: 2%). We also dropped "kriging" from the plan: it's for filling gaps between scattered points, and the satellite gives a value everywhere.
+
+**36. Not enough station readings yet to translate into µg/m³.**
+- *What happened:* the plan was to turn satellite units into µg/m³ using station averages.
+- *Why:* the EPA keeps no public history. Our archive started on 10 December 2026 and has about 11 hours per Lahore station so far. Last winter's satellite map can't be matched with this winter's readings.
+- *What we did:* for now, the map and school scores are in satellite units and ranks ("1.2× the typical school"), with no WHO comparisons yet. Once the archive has a few weeks, we'll pull the satellite for the same weeks and fit the translation.
+
 ---
 
 ## 6. What the data tells us so far
@@ -283,6 +330,14 @@ These are early numbers from the inputs, before the model is built.
 
   This is distance, not air quality. Government schools on the city's edge may be far from big roads but still sit in NO₂ blown out of the city. The model will show that.
 
+**From the model (11 December 2026; details in [MODEL.md](MODEL.md)):**
+- **Only about a third of central Lahore's NO₂ is made right there.** Of what the satellite sees: 36% is made nearby, 44% is regional haze over the whole area, 14% is background air from elsewhere, and 5% isn't explained by our clues (brick kilns and factories, for example).
+- **Busy roads and night-time activity drive local NO₂; small residential streets don't.** That's true across all 200 refits of the recipe.
+- **The satellite smears roadside NO₂ over whole neighbourhoods.** On major roads, the street map is 46% above the satellite's value; more than 1 km from one, it's 10% below.
+- **Schools on main roads get about a third more NO₂.** Schools within 100 m of a major road average 210 µmol/m², against 157 for schools 500 m or more away.
+- **Private schools sit higher than government schools** (median 190 against 162), probably because private schools cluster on commercial main roads.
+- These are still satellite units (µmol/m²), good for ranking places but not yet comparable with WHO limits (problem 36).
+
 ---
 
 ## 7. Files: what each one does
@@ -297,6 +352,11 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/overture.py` | Our small downloader for Overture Maps. |
 | `scripts/schools.py` | Builds the single school list from OSM, Overture and the register → `data/schools/`. |
 | `scripts/preview_inputs.py`, `preview_osm.py` | Draw preview maps → `outputs/`. |
+| `scripts/model_common.py` | Shared model pieces: loading the layers, "blur like the satellite", "spread like street-level air", and the zero-or-more fit. |
+| `scripts/model_fit.py` | Measures the satellite's blur, runs the fair test, learns the final recipe and its 200 refits → `outputs/model/fit.json`. |
+| `scripts/model_map.py` | Draws the 100 m Lahore map (100 versions), checks it against the satellite and the stations, scores every school → `outputs/model/`. |
+| `scripts/model_figures.py` | Draws the two model pictures → `docs/img/`. |
+| `docs/MODEL.md` | How the model works, in plain English. |
 | `space/` | The website: server (`app.py`), station reader (`epa.py`), and the front end (`static/`). |
 | `jobs/archive_stations.py` | The station archiver: saves every new station reading to `stations/YYYY/MM/DD/HHMM.csv`, and the current readings to `latest.json`. |
 | `jobs/run_archiver.py` | Runs the archiver on this PC (or another device) and pushes the readings to GitHub. Logs to `logs/archiver.log`. |
@@ -344,13 +404,17 @@ How to rebuild everything is in the main [README](../README.md).
 - Small private schools are still missing; there is no public list of them.
 - 135 schools have only approximate positions.
 - Being near a big road is not the same as breathing bad air. The model is what turns distance into an exposure estimate.
+- The model's numbers are still in satellite units, so they rank places but can't yet be compared with WHO limits (problem 36).
+- How far roadside NO₂ spreads (about 150 m) is borrowed from studies elsewhere; the satellite is too blurry to measure it. The uncertainty range includes 75–300 m.
+- Brick kilns, factories and power plants aren't among our clues. Their NO₂ is kept, but only at the satellite's blur.
+- The road map stops at the Indian border, so the 11% of the Lahore box across it is left blank.
 
 ---
 
 ## 10. What's next
 
-1. **Build the model** (steps 4–9 in section 3).
-2. **Keep the station archive growing.** It's running on this PC. Keep the PC on around midday when possible.
-3. **Set up the code properly:** automatic tests. (The git repository, the separate Python environment and the live website are done.)
-4. **Put the model on the website:** sharp map, school search, before/after slider.
+1. **Keep the station archive growing.** It's running on this PC. Keep the PC on around midday when possible.
+2. **Translate to µg/m³** once the archive has a few weeks: pull the satellite for the same weeks and fit the link (section 3, step 7). Then repeat the station check with weeks of data.
+3. **Put the model on the website:** sharp map, school search, before/after slider.
+4. **Set up the code properly:** automatic tests. (The git repository, the separate Python environment and the live website are done.)
 5. **Optional:** morning air alerts for schools.

@@ -4,13 +4,14 @@
 
 **Constraints:** Python only, no sensor deployment. Google Earth Engine (a non-commercial project) prepares the satellite and land data; everything after that is plain Python. Free only: GitHub (public repo, Actions, static hosting), the owner's PC for fetching station readings, and an email provider's free tier.
 
-**Status (2026-12-10):**
+**Status (2026-12-11):**
 - Data sources are researched and documented ([DATA_SOURCES.md](DATA_SOURCES.md)).
 - **All model inputs are built** (Phases 3 and 4): winter satellite NO₂, 17 Earth Engine layers, OpenStreetMap roads, and 2,778 schools including every government school. The scripts are in [`scripts/`](../scripts/).
 - **Code is on GitHub:** [AlizaSaadi/saans](https://github.com/AlizaSaadi/saans).
 - **Station archive is running** (Phase 1, changed: see below). It saves every new reading twice an hour to the `station-archive` branch.
 - **The website is live:** [alizasaadi.github.io/saans](https://alizasaadi.github.io/saans/). It's a **static site** on GitHub Pages: it reads station data from the archive, so it needs no server. Every change to `space/static/` on `main` republishes it (`.github/workflows/pages.yml`).
-- **Next:** the model (Phase 5).
+- **The model's first version is built** (Phase 5, method changed: see Phase 5 below). It's explained in plain English in [MODEL.md](MODEL.md). Still to do: translating to µg/m³, which needs a few weeks of station readings.
+- **Next:** put the model on the website (Phase 6) while the station archive grows.
 - The plain-English story of the project, with every problem and fix, is in [PROJECT_LOG.md](PROJECT_LOG.md).
 
 > **Change of plan (10 December 2026).** Two things found while setting up Phase 1 change the architecture below:
@@ -71,7 +72,7 @@ smog-project/
 │  ├─ ee_inputs.py          # satellite NO₂ + Earth Engine predictors (now scripts/ee_inputs.py)
 │  ├─ osm_inputs.py         # roads and OSM schools (now scripts/osm_inputs.py)
 │  ├─ schools.py            # OSM + Overture + government register merge (now scripts/schools.py)
-│  ├─ model.py              # QRF downscaling, residual kriging, calibration
+│  ├─ model.py              # two-scale non-negative downscaling, calibration
 │  ├─ exposure.py           # per-school estimates, intervals, tiers
 │  ├─ alerts.py             # digest and spike logic, cooldowns, stale-data guard
 │  └─ publish.py            # push outputs to HF datasets
@@ -158,7 +159,7 @@ smog-project/
 | Container | ci.yml | hadolint clean. Trivy: no HIGH/CRITICAL with an available fix |
 | Station data contract | stations.yml | Lat/lon inside the Punjab bounding box, NO₂ 0–1000 µg/m³, timestamp within the last 3 h, ≥ 50 stations present |
 | **Model: spatial CV** | model.yml | Leave-one-city-out R² beats the smoothed-satellite baseline. Spearman ρ vs Lahore stations ≥ 0.5 |
-| **Model: mass conservation** | model.yml | Each 100 m block averages to its 1 km satellite cell within 2% |
+| **Model: mass conservation** | model.yml | Seen through the satellite's measured blur and wind shift, the 100 m map matches the satellite within 2% in every 1 km cell. (Not a plain 1 km block average: the satellite's 1 km value is a ~5 km blur. See PROJECT_LOG problem 35.) |
 | **Model: outputs** | model.yml | Raster covers the Lahore box, < 5% nodata, values within the station range ± 50%. Every school has an estimate and an interval |
 | Alerts safety | alerts.yml | No send on stale data, unconfirmed address, or within the cooldown. Dry-run output is reviewed on PRs |
 
@@ -207,7 +208,29 @@ Effort is in focused working days. **The minimum shippable product is Phases 0�
 - First finding: 31% of schools with a reliable position are within 250 m of a major road (government 28%, private or unknown 34%).
 - Still to do: pandera schemas and tests when the code moves into `pipeline/saans`; publishing to `saans-data`.
 
-### Phase 5: Model (1 day)
+### Phase 5: Model (1 day) — **first version done (2026-12-11)**
+
+> **What was built** ([MODEL.md](MODEL.md); scripts `scripts/model_*.py`):
+> - **Method changed from the bullets below.** A non-negative two-scale regression replaces the quantile random forest:
+>   - satellite ≈ background + Σ local × clue (5 km blur) + Σ regional × clue (20 km blur), seen 6 km downwind;
+>   - every number ≥ 0, with a ridge penalty of 0.1;
+>   - sources: major, secondary and local roads, built-up land, residents, night-time light.
+>
+>   Why: a forest can't predict beyond its training range, and 2% of 100 m cells exceed every 1 km cell. It also isn't consistent between blurred and sharp scales. In the fair test it scored R² 0.63 against 0.90.
+> - **Sharpening:** 100 m = local part spread over 150 m + (satellite − footprint view of the local part). That replaces residual kriging.
+> - **Uncertainty:** 100 versions (block-bootstrap recipes × spreading distance 75–300 m), giving the 5/50/95% values.
+> - **Gates:**
+>   - Leave-one-city-out R² 0.91 against 0.07 for the fill-from-surroundings baseline ✅.
+>   - Satellite agreement: 1.9% max ✅.
+>   - Every school has an estimate and an interval ✅; no nodata on the Pakistan side ✅.
+>   - Spearman against Lahore stations: 0.76, with the satellite alone at 0.30 ✅. Provisional: only about 11 hourly readings per station.
+> - **Not done yet:**
+>   - Calibration to µg/m³, and P(> 10/20/30/40 µg/m³), wait for weeks of station data plus TROPOMI for the same weeks.
+>   - The "values within the station range ± 50%" gate waits for calibration too.
+>   - Web exports (the PNG overlay) move to Phase 6.
+>   - The model card is covered by MODEL.md for now.
+
+*Original plan, kept for the record:*
 - Baseline: smoothed satellite map at 100 m.
 - **Quantile random forest** (`quantile-forest`) trained satellite-to-predictors at 1 km over central Punjab, applied at 100 m. **Residual kriging** (gstools/pykrige) so 100 m blocks average back to the satellite.
 - **Blur the predictors to the satellite's footprint (~5 km) for training.** Single predictors correlate well with NO₂ inside Lahore (Spearman ρ 0.62–0.67 for built-up area, night lights and local roads) but weakly across Punjab at 1 km (best ρ 0.38), because the satellite sees a ~5 km average, not the 1 km cell.
