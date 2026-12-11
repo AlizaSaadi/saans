@@ -35,6 +35,7 @@
       <a href="#/map" data-nav="map"><i>02</i><span>Map</span></a>
       <a href="#/method" data-nav="method"><i>03</i><span>Method</span></a>
       <a href="#/alerts" data-nav="alerts"><i>04</i><span>Alerts</span></a>
+      <button type="button" class="nav-credits" data-credits aria-haspopup="dialog"><i>05</i><span>Credits</span></button>
     </nav>
     <div class="live-pill" id="livePill" data-state="loading">
       <span class="live-dot"></span><span id="liveText">Connecting</span>
@@ -177,7 +178,6 @@
           <h2 class="title reveal" id="alerts-title" style="--i:1">A morning air brief, before&nbsp;assembly.</h2>
           <p class="body reveal" style="--i:2">Planned, not running yet. Each morning a school would get the latest station readings and its street's NO₂ from the map, plus an alert when the stations' AQI passes the level it picks. Sign-ups open once there's an email confirmation step and one-click unsubscribe.</p>
           <form class="form reveal" style="--i:3" id="alertForm" novalidate>
-            <label class="field"><span>School</span><input name="school" placeholder="Search Lahore schools" autocomplete="off"></label>
             <label class="field"><span>Email</span><input name="email" type="email" placeholder="admin@yourschool.edu.pk" autocomplete="email"></label>
             <label class="field"><span>Alert above</span>
               <select name="level">
@@ -186,7 +186,7 @@
                 <option value="300">AQI 300 · Very unhealthy</option>
               </select>
             </label>
-            <label class="check"><input type="checkbox" name="consent"><span>I'm authorised to receive alerts for this school, and I can unsubscribe from any message.</span></label>
+            <label class="check"><input type="checkbox" name="consent"><span>I'm authorised to receive these alerts, and I can unsubscribe from any message.</span></label>
             <button class="btn btn--solid" type="submit">Request alerts <span aria-hidden="true">→</span></button>
             <p class="form-status" id="formStatus" role="status"></p>
           </form>

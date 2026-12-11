@@ -525,6 +525,14 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - *Why:* in Nastaliq script, letters overlap on purpose; here ہ tucks into و. The word was drawn in a see-through colour, so the browser painted each letter separately, and where two letters overlap the colour was added twice, which left a brighter patch. At 7% it was too faint to notice.
 - *What we did:* the word is now drawn in a solid colour, and the whole word is faded to 17% as one piece. Overlaps can't double that way.
 
+**54. The data credits were hard to find.**
+- *What happened:* the credits opened only from two buried spots: the bottom of the Method page (below the fold, so you had to scroll) and the small print at the very bottom of the Map panel.
+- *What we did:* "Credits" is now the fifth item in the top menu, after Air, Map, Method and Alerts. It's on every page and fits on one row on a phone. It opens the same credits list. The two old links stay.
+
+**55. The Alerts form had a school search box.**
+- *What happened:* the owner didn't want a school search on the Alerts page. Alerts aren't running yet, so the box did nothing anyway.
+- *What we did:* removed it. The form now asks only for an email and an alert level, and the consent line no longer says "this school".
+
 ---
 
 ## 6. What the data tells us so far
