@@ -4,7 +4,7 @@ This file tells the whole story of the project: what we are making, how it works
 
 **Keep it up to date:** when something new happens, add a line to the timeline (section 4). When something goes wrong, add it to the problem list (section 5) with the same three parts: *what happened*, *why*, *what we did*. Use short, simple sentences.
 
-Last updated: 12 December 2026. **The model has its own plain-English page: [MODEL.md](MODEL.md). To build the whole project again from scratch, follow [BUILD_GUIDE.md](BUILD_GUIDE.md).**
+Last updated: 13 December 2026. **The model has its own plain-English page: [MODEL.md](MODEL.md). To build the whole project again from scratch, follow [BUILD_GUIDE.md](BUILD_GUIDE.md).**
 
 ---
 
@@ -185,6 +185,13 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - **"Credits" is now in the top menu** on every page (problem 54), and the school search box is gone from the Alerts form (problem 55). Published.
 - **Wrote [BUILD_GUIDE.md](BUILD_GUIDE.md):** how to build the whole project again from an empty folder, in 46 steps, with what went wrong at each one. Every number and command in it was checked against the code and the model's saved results.
 - **That check found one out-of-date number** (problem 56).
+
+### Second check of the archiver (13 December 2026)
+- **The job itself works.** Apart from one run without internet on 11 December (problem 37), every finished run pushed what it found, and GitHub's copy matches the PC's. 1,689 readings from 80 stations, no duplicates, NO₂ present in 98%.
+- **But it only runs while the PC is on, and that's about a third of the time:** 22 of the 64 hours since the start are complete.
+- **The midday hours were lost on two days out of three** (problem 57). Only 11 December has the readings around the satellite's pass.
+- **GitHub's daily check does run, but 16–17 hours late,** and it failed both times (problem 39, updated).
+- **Sensors:** Barki Road is still stuck (22.6–23.0). Narowal hardly leaves zero. Multan Road gave one blank and one 0 on the morning of 13 December, then went back to normal.
 
 ---
 
@@ -406,7 +413,8 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 **39. The daily GitHub check didn't run on its schedule.**
 - *What happened:* the check should run every day at 15:45 PKT. On 11 December it didn't run at all; the only run on record is the manual test from 10 December.
 - *Why:* GitHub doesn't guarantee scheduled runs. Its documentation says they can be delayed or dropped when its servers are busy, and the first scheduled run of a new workflow is known to be unreliable. The workflow is switched on, and its schedule is correct.
-- *What we did:* left it as it is for now, and will look for a run after 15:45 PKT on 12 December. If it misses again, we'll save the workflow file again (that makes GitHub register the schedule afresh). Meanwhile, the website itself shows "Last update" instead of "Live" when the readings are more than 3 hours old.
+- *Update, 13 December:* it does run, just very late: at 08:46 PKT on 12 December and 07:22 PKT on 13 December, about 16–17 hours after its 15:45 slot. Both times the PC had been off or asleep overnight, so the newest reading was 7.8 and 19.4 hours old, and the check failed. The failures were true, but they can't tell "the PC is off for the night" from "the midday readings were lost".
+- *What we did:* left it as it is for now. The better fix is to make the check ask "were yesterday's midday hours saved?", which gives the right answer whenever GitHub gets round to running it. Meanwhile, the website itself shows "Last update" instead of "Live" when the readings are more than 3 hours old.
 
 ### Testing the model
 
@@ -543,6 +551,13 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - *Why:* the map was rebuilt later on 11 December (after problem 40), when the archive had a few more readings (9–14 per station instead of about 13). The docs kept the first number. With so few hours, the exact number moves.
 - *What we did:* the build guide gives the current number, and MODEL.md and PLAN.md now mention both. The finding hasn't changed: the street map ranks the stations better than the satellite alone. The website doesn't show this number, so it needed no change.
 
+**57. The midday readings were lost on 12 and 13 December.**
+- *What happened:* the hours from 13:00 on 12 December, and from 11:00 to 13:00 on 13 December, were never saved. The satellite passes at about 1:30 pm, so these are the readings the µg/m³ translation needs most.
+- *Why:* the PC was turned off from the Start menu at 13:03 and at 10:58. The job can't run on a PC that's off, and the EPA page only shows the current hour. (Problem 37 was about sleep; this is the same loss with a different cause, so changing the sleep settings wouldn't have helped.)
+- *What it means:* accepting the gaps was fine as long as midday was covered. So far that's one day in three, so collecting enough days for the translation would take about three times as long.
+- *What would fix it:* having the PC on from about 13:15 to 14:20 PKT, which catches the 13:00 and 14:00 readings; or moving the job to a spare device that stays on. Either is the owner's call.
+- *Not a fault:* one run at 08:42 on 13 December stops after its first line. The PC restarted a minute later, and the 08:47 run saved everything.
+
 ---
 
 ## 6. What the data tells us so far
@@ -661,7 +676,7 @@ How to rebuild everything is in the main [README](../README.md).
 
 ## 10. What's next
 
-1. **Keep the station archive growing.** It's running on this PC. Keep the PC on around midday when possible. Check on 12 December that GitHub's daily check ran (problem 39).
+1. **Keep the station archive growing.** It's running on this PC. Have the PC on from about 13:15 to 14:20 when possible (problem 57), and make the daily check look for the midday hours (problem 39).
 2. **Translate to µg/m³** once the archive has a few weeks: pull the satellite for the same weeks and fit the link (section 3, step 7). Then repeat the station check with weeks of data. After that, the "compare against" switch can count schools too (problem 42).
 3. **Set up the code properly:** browser tests for the website (search bar, card and chart, slider, counts), and tests for the archiver. (The model's tests, the checks on the website's data files, the git repository, the separate Python environment and the live website are done.)
 4. **Optional:** morning air alerts for schools.

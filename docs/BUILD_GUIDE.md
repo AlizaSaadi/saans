@@ -287,14 +287,14 @@ Register-ScheduledTask -TaskName 'Saans station archiver' -Action $action -Trigg
 - It uses about 190 KB per run, about 9 MB a day.
 
 > **What went wrong for us.**
-> - **The PC sleeps, and those hours are lost for good** (problem 37). Windows doesn't run tasks while asleep, and the EPA page only shows the current hour. The owner chose to accept the gaps: the midday hours, when the satellite passes, are covered whenever the PC is on in the daytime.
+> - **The PC sleeps, and those hours are lost for good** (problem 37). Windows doesn't run tasks while asleep, and the EPA page only shows the current hour. The owner chose to accept the gaps: the midday hours, when the satellite passes, are covered whenever the PC is on in the daytime. **In practice it was off at midday on two of the first three days** (problem 57). If you can, use a spare device that's always on.
 > - **We considered moving the job to the owner's everyday phone** and wrote a setup script (`jobs/phone_setup.sh`, using Termux). But it asked too much of a phone with banking apps on it: an app from outside the Play Store, battery limits switched off, and code downloaded from GitHub and run unattended (problem 31). So the job stays on the PC. The script is kept, made safer, for a **spare** phone.
 
 ### Step 12. Add a daily check (`jobs/check_archive.py` + `.github/workflows/archive-check.yml`)
 
 Once a day at 15:45 Pakistan time (10:45 UTC, after the midday readings should be in), GitHub runs `check_archive.py` on `latest.json`. If the newest reading is more than 3 hours old, the run fails and **GitHub emails the owner**. It uses only Python's built-in tools, so it needs no installs.
 
-> **What went wrong for us.** The check didn't run on its first scheduled day (problem 39). GitHub doesn't guarantee scheduled runs; they can be late or dropped when its servers are busy, especially a new workflow's first ones. If it keeps missing, save the workflow file again so GitHub registers the schedule afresh.
+> **What went wrong for us.** GitHub runs the check 16–17 hours late (problem 39). It doesn't guarantee scheduled runs; they can be late or dropped when its servers are busy. Ours ran in the morning, after the PC had been off or asleep all night, so it failed both times. **Write a daily check so it gives the right answer at any hour:** ask "were yesterday's midday hours saved?", not "is the newest reading fresh?". Ours still needs that change.
 
 **Check the readings themselves too.** After a day, we looked: 937 readings from all 80 stations, no duplicates, NO₂ present in 97%. We also found broken sensors (problem 38): Barki Road stuck at about 23 µg/m³ hour after hour, two district stations always at 0, and GT Road oddly low. The archive keeps every raw reading untouched; the model screens them later (step 28).
 
