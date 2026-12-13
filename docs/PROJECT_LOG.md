@@ -192,6 +192,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - **The midday hours were lost on two days out of three** (problem 57). Only 11 December has both readings around the satellite's pass (13:00 and 14:00). On 13 December the PC came back on at 14:29, and the job caught up at 14:35, in time for the 14:00 readings from all 11 Lahore stations.
 - **GitHub's daily check does run, but 16–17 hours late,** and it failed both times (problem 39, updated).
 - **Sensors:** Barki Road is still stuck (22.6–23.0). Narowal hardly leaves zero. Multan Road gave one blank and one 0 on the morning of 13 December, then went back to normal.
+- **Rewrote the daily check** so it asks about the midday readings and gives the right answer even when GitHub runs it late (problem 39). **Added 6 checks** of it. **38 automatic checks** now.
 
 ---
 
@@ -414,7 +415,11 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - *What happened:* the check should run every day at 15:45 PKT. On 11 December it didn't run at all; the only run on record is the manual test from 10 December.
 - *Why:* GitHub doesn't guarantee scheduled runs. Its documentation says they can be delayed or dropped when its servers are busy, and the first scheduled run of a new workflow is known to be unreliable. The workflow is switched on, and its schedule is correct.
 - *Update, 13 December:* it does run, just very late: at 08:46 PKT on 12 December and 07:22 PKT on 13 December, about 16–17 hours after its 15:45 slot. Both times the PC had been off or asleep overnight, so the newest reading was 7.8 and 19.4 hours old, and the check failed. The failures were true, but they can't tell "the PC is off for the night" from "the midday readings were lost".
-- *What we did:* left it as it is for now. The better fix is to make the check ask "were yesterday's midday hours saved?", which gives the right answer whenever GitHub gets round to running it. Meanwhile, the website itself shows "Last update" instead of "Live" when the readings are more than 3 hours old.
+- *What we did (13 December):* changed the question. The check now asks **"were the last finished midday's readings saved?"** (13:00 and 14:00, either side of the satellite's pass), so the answer is the same whenever GitHub runs it, and a PC that's only off for the night doesn't set it off.
+  - Neither hour saved: it fails, and GitHub emails. Only one: it passes, with a warning. An hour counts if at least 6 of the 11 Lahore stations have an NO₂ value.
+  - It reads the saved files themselves, not `latest.json`, and prints the last 7 days.
+  - Tried on the real days: 11 December passes, 12 December fails, 13 December passes with a warning (only 14:00 was saved). Under the old question, GitHub's run on 12 December failed although the midday before it had been saved.
+  - The website still shows "Last update" instead of "Live" when the readings are more than 3 hours old.
 
 ### Testing the model
 
@@ -616,7 +621,7 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/model_monthly.py` | Runs the model again for each month and reads every school → `outputs/model/monthly.json`. |
 | `scripts/web_export.py` | Turns the model's results into the files the website loads → `space/static/data/model/` (two map pictures, the soft glow around them, the school list, the monthly values, and a small description). |
 | `space/static/js/model.js` | The street map on the website: layers, streets and buildings when zoomed in, Sharpen slider, school dots, search bar, and the school card with its monthly chart. |
-| `tests/` | 32 automatic checks: the model's building blocks, the known-answer test, the website's data files, and the real Lahore results (where built). Run with `python -m pytest tests`. |
+| `tests/` | 38 automatic checks: the model's building blocks, the known-answer test, the website's data files, the daily archive check, and the real Lahore results (where built). Run with `python -m pytest tests`. |
 | `.github/workflows/tests.yml` | Runs the automatic tests on GitHub whenever the model code or tests change. |
 | `docs/MODEL.md` | How the model works, in plain English. |
 | `docs/BUILD_GUIDE.md` | How to build the whole project again from scratch, step by step. |
@@ -624,7 +629,7 @@ These are early numbers from the inputs, before the model is built.
 | `jobs/archive_stations.py` | The station archiver: saves every new station reading to `stations/YYYY/MM/DD/HHMM.csv`, and the current readings to `latest.json`. |
 | `jobs/run_archiver.py` | Runs the archiver on this PC (or another device) and pushes the readings to GitHub. Logs to `logs/archiver.log`. |
 | `jobs/phone_setup.sh` | Not in use. One-time setup for a **spare** Android phone (Termux), if we ever want the job off the PC (problem 31). |
-| `jobs/check_archive.py` + `.github/workflows/archive-check.yml` | The daily check: fails (and GitHub emails) if no new reading for 3 hours. |
+| `jobs/check_archive.py` + `.github/workflows/archive-check.yml` | The daily check: fails (and GitHub emails) if the last midday's readings (13:00 and 14:00) weren't saved. |
 | `.github/workflows/pages.yml` | Publishes the website to GitHub Pages whenever `space/static/` changes. |
 | `archive/` | This PC's copy of the `station-archive` branch. Not part of the main code. |
 | `docs/PLAN.md` | The build plan, phase by phase. |
@@ -636,7 +641,7 @@ Every data folder has a `manifest.json` that records when it was made, from what
 **The archiver job, in practice:**
 - **Where it runs:** this PC, as the Task Scheduler task "Saans station archiver". Disable it to pause, Delete it to remove. It runs only while you're signed in to Windows, and it stores no password.
 - **Is it working?** Look at the latest commits on the [`station-archive`](https://github.com/AlizaSaadi/saans/commits/station-archive) branch; each one ends with "(PC)". The PC's own log is `logs/archiver.log`.
-- **Gaps:** nothing is saved while the PC is off, asleep or offline, and those hours can't be fetched later (problem 37). After waking, the task catches up with one run within a few minutes. If nothing arrives, GitHub's daily check at 15:45 PKT should email (problem 39).
+- **Gaps:** nothing is saved while the PC is off, asleep or offline, and those hours can't be fetched later (problem 37). After waking, the task catches up with one run within a few minutes. If a midday is missed, GitHub's daily check fails and should email, often the next morning (problem 39).
 - **Data use:** about 190 KB per check, so about 9 MB a day.
 
 How to rebuild everything is in the main [README](../README.md).
@@ -676,7 +681,7 @@ How to rebuild everything is in the main [README](../README.md).
 
 ## 10. What's next
 
-1. **Keep the station archive growing.** It's running on this PC. Have the PC on from about 13:15 to 14:20 when possible (problem 57), and make the daily check look for the midday hours (problem 39).
+1. **Keep the station archive growing.** It's running on this PC. Have the PC on from about 13:15 to 14:20 when possible (problem 57). GitHub's daily check emails when a midday is missed (problem 39).
 2. **Translate to µg/m³** once the archive has a few weeks: pull the satellite for the same weeks and fit the link (section 3, step 7). Then repeat the station check with weeks of data. After that, the "compare against" switch can count schools too (problem 42).
 3. **Set up the code properly:** browser tests for the website (search bar, card and chart, slider, counts), and tests for the archiver. (The model's tests, the checks on the website's data files, the git repository, the separate Python environment and the live website are done.)
 4. **Optional:** morning air alerts for schools.

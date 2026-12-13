@@ -1,14 +1,14 @@
 name: Tests
 
-# Runs the model tests whenever the model code or the tests change. GitHub doesn't have the big
+# Runs the tests whenever the model code, the archiver jobs or the tests change. GitHub doesn't have the big
 # input data, so the checks on real Lahore outputs skip themselves here; the building-block tests
 # and the known-answer test (a made-up city) run in full.
 on:
   push:
     branches: [main]
-    paths: ["scripts/**", "tests/**", "space/static/data/model/**", ".github/workflows/tests.yml"]
+    paths: ["scripts/**", "jobs/**", "tests/**", "space/static/data/model/**", ".github/workflows/tests.yml"]
   pull_request:
-    paths: ["scripts/**", "tests/**", "space/static/data/model/**", ".github/workflows/tests.yml"]
+    paths: ["scripts/**", "jobs/**", "tests/**", "space/static/data/model/**", ".github/workflows/tests.yml"]
   workflow_dispatch:
 
 permissions:

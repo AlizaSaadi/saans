@@ -110,7 +110,7 @@ So the final, all-free design is:
      │                                          │
      │ read once a day (archive-check.yml)       │ read by visitors' browsers
      ▼                                          ▼
- no new readings for 3 h → GitHub emails     static website on GitHub Pages (space/static),
+ midday readings missed → GitHub emails      static website on GitHub Pages (space/static),
                                              republished by pages.yml on every change
 
  Earth Engine + OpenStreetMap + school lists ──► scripts/ (run by hand on the PC)
@@ -292,9 +292,14 @@ Register-ScheduledTask -TaskName 'Saans station archiver' -Action $action -Trigg
 
 ### Step 12. Add a daily check (`jobs/check_archive.py` + `.github/workflows/archive-check.yml`)
 
-Once a day at 15:45 Pakistan time (10:45 UTC, after the midday readings should be in), GitHub runs `check_archive.py` on `latest.json`. If the newest reading is more than 3 hours old, the run fails and **GitHub emails the owner**. It uses only Python's built-in tools, so it needs no installs.
+Once a day, GitHub downloads the `station-archive` branch and runs `check_archive.py` on it. It looks at the last finished midday: the 13:00 and 14:00 readings, either side of the satellite's pass.
+- **Neither hour saved:** the run fails, and **GitHub emails the owner**.
+- **Only one saved:** it passes, with a warning.
+- An hour counts as saved if at least 6 of Lahore's 11 stations have an NO₂ value.
 
-> **What went wrong for us.** GitHub runs the check 16–17 hours late (problem 39). It doesn't guarantee scheduled runs; they can be late or dropped when its servers are busy. Ours ran in the morning, after the PC had been off or asleep all night, so it failed both times. **Write a daily check so it gives the right answer at any hour:** ask "were yesterday's midday hours saved?", not "is the newest reading fresh?". Ours still needs that change.
+It also prints the last 7 days. It uses only Python's built-in tools, so it needs no installs. It's scheduled for 15:45 Pakistan time (10:45 UTC), but see below.
+
+> **What went wrong for us.** Our first version asked "is the newest reading less than 3 hours old?" (problem 39). But GitHub doesn't guarantee when scheduled runs start, and ours started 16–17 hours late, in the early morning, when the PC had been off or asleep all night. So it failed even after a day whose midday had been saved. **Write a daily check so it gives the same answer at any hour:** ask about a fixed time that's already over, not about "now".
 
 **Check the readings themselves too.** After a day, we looked: 937 readings from all 80 stations, no duplicates, NO₂ present in 97%. We also found broken sensors (problem 38): Barki Road stuck at about 23 µg/m³ hour after hour, two district stations always at 0, and GT Road oddly low. The archive keeps every raw reading untouched; the model screens them later (step 28).
 
@@ -614,13 +619,14 @@ What it showed:
 
 ### Step 31. Add automatic tests (`tests/`, `.github/workflows/tests.yml`)
 
-32 automatic checks, run with `python -m pytest tests` (10–15 seconds):
+38 automatic checks, run with `python -m pytest tests` (10–15 seconds):
 - **Building blocks** (`test_model_parts.py`): spreading never creates or loses NO₂; blurring a sum equals summing the blurs; the satellite sees NO₂ downwind; the fit finds a known recipe and never goes below zero; look-alike clues share credit; training leaves out edges, hills and land beyond the road map; a flat satellite with no sources gives a flat map; broken sensors are recognised.
 - **Known answer** (`test_known_answer.py`): worlds A, B and C keep doing at least as well as above, with a safety margin (R² ≥ 0.95 in A, ≥ 0.85 in B, no roads painted in C); the map never goes below zero.
 - **Real Lahore results** (`test_outputs.py`, only where `outputs/model/` exists, so not on GitHub): no negative recipe numbers; the fair test beats the shortcut and the forest; totals kept; every school's estimate inside its range; the street map ranks stations better than the satellite.
 - **Website files** (`test_web.py`): pictures match their description and sit over Lahore; tier counts match the schools; the files are up to date with the model; monthly values line up, peak in winter and keep the satellite's total; the soft glow surrounds the map and fades to nothing.
+- **Daily archive check** (`test_check_archive.py`): it fails, warns or passes by the midday hours alone; a late run gives the same answer; other districts and blank readings don't count; an empty archive fails.
 
-The GitHub workflow runs them on every change to `scripts/`, `tests/` or the website's model files, with only four packages (`tests/requirements.txt`: numpy, scipy, rasterio, pytest).
+The GitHub workflow runs them on every change to `scripts/`, `jobs/`, `tests/` or the website's model files, with only four packages (`tests/requirements.txt`: numpy, scipy, rasterio, pytest).
 
 **Make sure the tests can fail.** We broke the model on purpose twice: making spreading create NO₂ out of nothing failed 6 tests, and dropping the wind shift failed 3.
 
@@ -798,7 +804,7 @@ Plus a `README.md` with the live link, a test badge, how to run the site, how to
 | What | How it runs | What to check |
 |---|---|---|
 | Station archive | The PC's scheduled task, twice an hour | New commits ending "(PC)" on the `station-archive` branch; `logs/archiver.log` |
-| Archive watchdog | GitHub, daily at 15:45 PKT | An email from GitHub means readings stopped |
+| Archive watchdog | GitHub, daily at 15:45 PKT | An email from GitHub means a midday was missed; it may come the next morning |
 | Website | Republishes on every push to `main` | Open it after each push |
 | Tests | GitHub, on every model or test change | The badge on the README |
 | Model | By hand, when inputs change | Run Appendix A's model steps, then the tests |
@@ -834,7 +840,7 @@ Plus a `README.md` with the live link, a test badge, how to run the site, how to
 
 ### What's next
 
-1. **Keep the archive growing**, and confirm GitHub's daily check runs.
+1. **Keep the archive growing**, with the PC on from about 13:15 to 14:20 whenever possible (problem 57).
 2. **Translate to µg/m³** once the archive has a few weeks: get the satellite for the same weeks, fit the link to the station averages, and report how good the fit is. Then repeat the station check with weeks of data, and let the "compare against" switch count schools too.
 3. **Browser tests** for the website (search, card, chart, slider, counts) and tests for the archiver.
 4. **Optional:** the morning alerts, with double opt-in and one-click unsubscribe.
@@ -874,7 +880,7 @@ python scripts\model_known_answer.py  # ~10 seconds: the made-up city test
 python scripts\ee_monthly.py          # ~15 seconds: monthly satellite NO2 + wind -> data/ee/
 python scripts\model_monthly.py       # ~11 seconds: the model month by month -> outputs/model/monthly.json
 python scripts\web_export.py          # seconds: the website's files -> space/static/data/model/
-python -m pytest tests                # 10-15 seconds: 32 automatic checks
+python -m pytest tests                # 10-15 seconds: 38 automatic checks
 
 # Part 6: look at the website locally
 python -m http.server 8080 --directory space/static     # then open http://localhost:8080
@@ -911,9 +917,9 @@ git push origin main
 | `space/app.py`, `space/Dockerfile` | A small server version of the site, for local use or a paid host; not used live |
 | `jobs/archive_stations.py` | Saves new station readings and `latest.json` |
 | `jobs/run_archiver.py` | Runs the archiver on the PC and pushes the readings |
-| `jobs/check_archive.py` | The daily "are readings arriving?" check |
+| `jobs/check_archive.py` | The daily "were the midday readings saved?" check |
 | `jobs/phone_setup.sh` | Not in use: setup for a spare Android phone |
-| `tests/` | 32 automatic checks |
+| `tests/` | 38 automatic checks |
 | `.github/workflows/pages.yml` | Publishes the website |
 | `.github/workflows/tests.yml` | Runs the tests |
 | `.github/workflows/archive-check.yml` | The daily archive check |

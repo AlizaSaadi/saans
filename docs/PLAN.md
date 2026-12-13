@@ -32,7 +32,7 @@
 >                                         (space/static, published by pages.yml)
 > ```
 > - Station readings: fetched by the owner's PC with `jobs/run_archiver.py`, not by GitHub Actions. Stored on the `station-archive` branch, not a Hugging Face dataset. A spare phone (`jobs/phone_setup.sh`) or a Raspberry Pi could take over later; the owner's daily phone was ruled out (PROJECT_LOG problem 31).
-> - Watchdog: `.github/workflows/archive-check.yml` checks daily at 15:45 PKT that readings are under 3 h old.
+> - Watchdog: `.github/workflows/archive-check.yml` checks once a day that the last midday's readings (13:00 and 14:00 PKT) were saved. GitHub often runs it many hours late, so it doesn't depend on when it runs.
 > - Website: static files only, on **GitHub Pages**, published by `.github/workflows/pages.yml`.
 > - Not possible for now: server features (`/api/live`, alert sign-ups). `space/app.py` and the `Dockerfile` stay for local use, or for a paid Space later.
 > - Sections below that describe Docker Spaces, `deploy.yml` to staging/production, `stations.yml` or `HF_TOKEN` are **out of date**. They will be rewritten when we set up automatic tests (Phase 2).
@@ -330,7 +330,7 @@ Effort is in focused working days. **The minimum shippable product is Phases 0�
 | Risk | Impact | Mitigation |
 |---|---|---|
 | Punjab EPA changes its page layout | Live data and archive stop | Parser fixture tests, a schema gate, the stale-feed issue, the snapshot fallback in the Space |
-| EPA site blocks GitHub or HF server IPs | No archive | **Happened** (GitHub: 403). The owner's PC fetches instead. Gaps when the PC is off; the daily check emails if readings stop. An always-on phone or Raspberry Pi can take over later |
+| EPA site blocks GitHub or HF server IPs | No archive | **Happened** (GitHub: 403). The owner's PC fetches instead. Gaps when the PC is off; the daily check emails if a midday is missed. An always-on phone or Raspberry Pi can take over later |
 | Earth Engine quota (150 EECU-hours a month) or a change to non-commercial access | Model inputs can't be rebuilt | A full input run takes ~7 minutes. Keep the built GeoTIFFs in `saans-data`. Fallback routes for TROPOMI are in DATA_SOURCES.md |
 | Earth Engine hangs on networks with broken IPv6 | Scripts never start | `ee_common.py` forces IPv4 |
 | Winter fog leaves few valid overpasses | Patchy satellite mean | Count layer plus the ≥ 20-readings gate (winter 2025–26 has ~97). Fall back to the previous winter |

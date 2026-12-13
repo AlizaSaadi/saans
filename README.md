@@ -18,7 +18,7 @@ Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street ma
 |---|---|
 | [`space/static/`](space/static/) | The website: a static WebGL front end with the 100 m street map, every school, a school search bar, and each school's NO₂ month by month. Station readings come from the archive's `latest.json` |
 | [`space/`](space/) | Also a small FastAPI server and Dockerfile, for local use or a paid Hugging Face Space |
-| [`jobs/`](jobs/) | Station archiver: runs twice an hour on the owner's PC, plus the daily check (`phone_setup.sh` is for a spare phone, not in use) |
+| [`jobs/`](jobs/) | Station archiver: runs twice an hour on the owner's PC, plus the daily check that the midday readings were saved (`phone_setup.sh` is for a spare phone, not in use) |
 | [`scripts/`](scripts/) | Data steps (satellite and land data from Earth Engine, roads from OpenStreetMap, schools, preview maps) and the model (`model_*.py`) |
 | [`tests/`](tests/) | Automatic checks of the model (including a made-up city with a known answer) and of the website's data files. They run on GitHub after every change |
 | [`docs/`](docs/) | Log, model, plan and data documentation |

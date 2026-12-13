@@ -1,13 +1,13 @@
-# Once a day, checks that station readings are still arriving on the station-archive branch.
-# The readings are fetched by the owner's phone or PC (jobs/run_archiver.py), because the
-# EPA site refuses GitHub's servers. If nothing new has arrived for 3 hours, this run fails and
-# GitHub emails the repo owner.
+# Once a day, checks that the midday station readings were saved on the station-archive branch.
+# The readings are fetched by the owner's PC (jobs/run_archiver.py), because the EPA site refuses
+# GitHub's servers. If neither reading around the satellite's pass (13:00 and 14:00 in Pakistan)
+# was saved on the last finished day, this run fails and GitHub emails the repo owner.
 
 name: Check station archive
 
 on:
   schedule:
-    - cron: "45 10 * * *"   # 15:45 in Pakistan: the midday readings (satellite pass ~13:30) should be in
+    - cron: "45 10 * * *"   # 15:45 in Pakistan. GitHub may run it many hours late; the check allows for that
   workflow_dispatch:         # "Run workflow" button, to check any time
 
 permissions:
@@ -21,5 +21,11 @@ jobs:
       - name: Get the code
         uses: actions/checkout@v7
 
-      - name: Are readings arriving?
-        run: python3 jobs/check_archive.py "https://raw.githubusercontent.com/${{ github.repository }}/station-archive/latest.json"
+      - name: Get the station readings
+        uses: actions/checkout@v7
+        with:
+          ref: station-archive
+          path: archive
+
+      - name: Were the midday readings saved?
+        run: python3 jobs/check_archive.py archive
