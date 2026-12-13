@@ -189,7 +189,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 ### Second check of the archiver (13 December 2026)
 - **The job itself works.** Apart from one run without internet on 11 December (problem 37), every finished run pushed what it found, and GitHub's copy matches the PC's. 1,689 readings from 80 stations, no duplicates, NO₂ present in 98%.
 - **But it only runs while the PC is on, and that's about a third of the time:** 22 of the 64 hours since the start are complete.
-- **The midday hours were lost on two days out of three** (problem 57). Only 11 December has the readings around the satellite's pass.
+- **The midday hours were lost on two days out of three** (problem 57). Only 11 December has both readings around the satellite's pass (13:00 and 14:00). On 13 December the PC came back on at 14:29, and the job caught up at 14:35, in time for the 14:00 readings from all 11 Lahore stations.
 - **GitHub's daily check does run, but 16–17 hours late,** and it failed both times (problem 39, updated).
 - **Sensors:** Barki Road is still stuck (22.6–23.0). Narowal hardly leaves zero. Multan Road gave one blank and one 0 on the morning of 13 December, then went back to normal.
 
