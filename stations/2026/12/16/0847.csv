@@ -1,0 +1,5 @@
+station_id,station_name,district,city,latitude,longitude,timestamp,aqi,aqi_category,major_pollutant,pm25,pm10,no2,so2,co,o3,temperature,humidity,wind_speed,wind_direction,pollutant_flags,qa_removed,fetched_utc
+33,DC Office Narowal,Narowal,Narowal,32.10190000,74.87330000,2026-12-16T08:00:00.000000Z,205,Unhealthy,PM25,154.17,193.83,0.01,20.43,1.39,85.15,17.16,58.50,1.11,199.23,,,2026-12-16T08:47:06+00:00
+35,DC Office Gujrat,Gujrat,Gujrat,32.57390000,74.07760000,2026-12-16T08:00:00.000000Z,339,Very Unhealthy,PM25,288.80,374.20,0.00,21.94,0.00,24.14,15.16,69.27,0.94,321.34,,,2026-12-16T08:47:06+00:00
+37,DC Office Khanewal,Khanewal,Khanewal,30.30000000,71.93330000,2026-12-16T08:00:00.000000Z,158,Unhealthy for sensitive group,PM25,86.33,159.33,14.51,9.21,0.05,7.37,20.05,38.71,,0.00,,,2026-12-16T08:47:06+00:00
+38,DC Office Muzaffargarh,Muzaffargarh,Muzaffargarh,30.07030000,71.19330000,2026-12-16T08:00:00.000000Z,187,Unhealthy for sensitive group,PM25,129.55,238.22,,11.72,0.95,41.51,21.09,37.32,0.58,157.87,,,2026-12-16T08:47:06+00:00
