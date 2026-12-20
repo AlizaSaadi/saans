@@ -1,0 +1,5 @@
+station_id,station_name,district,city,latitude,longitude,timestamp,aqi,aqi_category,major_pollutant,pm25,pm10,no2,so2,co,o3,temperature,humidity,wind_speed,wind_direction,pollutant_flags,qa_removed,fetched_utc
+32,DC Office Kasur,Kasur,Kasur,31.11560000,74.44660000,2026-12-20T04:00:00.000000Z,500,Hazardous,PM25,476.72,635.50,40.45,148.09,7.47,11.48,11.90,61.80,0.69,143.88,,,2026-12-20T04:47:05+00:00
+33,DC Office Narowal,Narowal,Narowal,32.10190000,74.87330000,2026-12-20T04:00:00.000000Z,232,Unhealthy,PM25,181.67,209.17,0.07,19.37,1.16,4.83,7.83,100.00,0.59,220.03,,,2026-12-20T04:47:05+00:00
+36,DC Office Chakwal,Chakwal,Chakwal,32.93330000,72.85000000,2026-12-20T04:00:00.000000Z,109,Moderate,PM25,41.83,55.67,32.71,7.42,0.89,16.76,12.22,43.20,0.56,307.71,,,2026-12-20T04:47:05+00:00
+39,DC Office Rahim Yar Khan,Rahim Yar Khan,Rahim Yar Khan,28.42120000,70.29890000,2026-12-20T04:00:00.000000Z,227,Unhealthy,PM25,176.16,209.58,1.88,2.30,1.02,5.23,13.13,75.43,1.44,64.83,,,2026-12-20T04:47:05+00:00
