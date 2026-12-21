@@ -210,6 +210,13 @@ It is a portfolio project: built by one person, in Python, with free data and fr
   - With 11 stations the number moves a lot: resampling them puts the street map anywhere from 0.19 to 0.90, and it beats the satellite in 93% of resamples.
   - It holds with midday hours only (0.61 against 0.22), without GT Road (0.82 against 0.64), and with the old rule (0.60 against 0.14).
   - Only the station check changed. The map, the schools and the satellite check came out exactly the same. The website's `model.json` carries the two new numbers; the site doesn't show them.
+- **Pushed it (51ed922).** The tests passed on GitHub (33 passed, 9 skipped because the model's results aren't stored there). **But the website couldn't be published: the repository had been made private, which took the website down** (problem 60). The owner made it public again and turned Pages back on; we republished, and the site is back.
+- **The website now spots stuck sensors itself, every time it loads** (problem 58). Until now its live markers and its "compare against" count used each station's newest reading as it came, so Barki Road (about 24) and GT Road (about 21) counted, for example as "above 20".
+  - The archiver now adds each Lahore station's last 24 NO₂ readings to `latest.json`. 24 readings always cover 12 hours or more, however the PC's gaps fall.
+  - The page runs the model's stuck-stretch rule on them in the visitor's browser (`space/static/js/stuck.js`). A stuck station shows as a hollow, dashed dot with "stuck" instead of a number. It is left out of the count and the highest-NO₂ figure, and a line under the count says which stations were left out.
+  - **Nothing is marked for good.** The check runs every time the page loads and every 10 minutes while it's open. A sensor stays marked while its readings haven't moved since the stuck stretch (Barki Road's jump to a new frozen value isn't a recovery), and is shown normally again once they move by 0.5 µg/m³ or more.
+  - Tested on a copy of the site with today's readings: Barki Road and GT Road are marked, and the count becomes 3 of 9 above 40. Then we made Barki Road's last two readings move (31 and 44.5) and reloaded: it was shown normally again and counted (4 of 10).
+  - 12 new automatic checks, **54 now**, all passing. 9 run the website's JavaScript with Node.js and check it finds exactly the same stuck stretches as the model's Python, at every real station; 3 check the archiver's recent readings. We made sure they fail if the rule is loosened.
 
 ---
 
@@ -597,11 +604,20 @@ It is a portfolio project: built by one person, in Python, with free data and fr
   - Barki Road's jump came in the same hour. Two sensors changing at once may point to a change on the EPA's side rather than two separate faults; we can't tell from here.
   - 8 new automatic checks, each copied from something the archive really showed. We made sure they fail if the rule is loosened.
   - Then we repeated the station check (see the timeline, 21 December).
+- *Then the website (21 December):* its live markers and "compare against" count used each station's newest reading as it came, so Barki Road (about 24) and GT Road (about 21) still counted there. Now the page checks each Lahore station's last 24 readings with the same rule every time it loads (`space/static/js/stuck.js`): stuck stations are marked and left out of the count, and unmarked again once their readings move. See the timeline, 21 December.
 
 **59. The standard satellite data arrives about 10 days late.**
 - *What happened:* on 21 December, the standard Sentinel-5P NO₂ data in Earth Engine (`OFFL`, the version the map is built from) ended at 11 December. The faster near-real-time version (`NRTI`) was up to date.
 - *Why:* the standard version is processed more carefully, which takes days.
 - *What it means:* the µg/m³ translation can be fitted about 10 days after the last station day it uses, unless we first check that the near-real-time version agrees with the standard one at the stations and use it instead.
+
+**60. The website went down when the repository became private.**
+- *What happened:* on 21 December the website's publish step failed ("Get Pages site failed ... Not Found"). The live site (alizasaadi.github.io/saans) and the station feed it reads (`latest.json` on the `station-archive` branch) both answer "not found". The last good publish was on 12 December.
+- *Why:* the repository is now **private**. On a free GitHub account, GitHub Pages only works for public repositories, so it switched off. Files in a private repository also can't be read without signing in, which is why the station feed is gone too.
+- *What still works:* the archiver on the PC (it signs in to push), the automatic tests and the daily midday check on GitHub.
+- *The choices:* make the repository public again, or keep it private and give the website and the station feed another public home (a second, public repository; a paid GitHub plan; or another host). Even a private repository can't hide the website's own files, because every visitor's browser downloads them. Private would only hide the code, docs, tests and history.
+- *What we did:* first we checked that nothing private would go public: every commit on every branch uses the owner's GitHub "noreply" address, and there are no personal emails, keys or passwords. The owner made the repository public again and set Pages to publish from GitHub Actions (21 December). We re-ran "Publish website": the site, its model file and the station feed all load again, with live station readings and no errors.
+- *Lesson:* on a free GitHub account, the repository has to stay public for the website to work.
 
 ---
 
@@ -661,12 +677,13 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/model_monthly.py` | Runs the model again for each month and reads every school → `outputs/model/monthly.json`. |
 | `scripts/web_export.py` | Turns the model's results into the files the website loads → `space/static/data/model/` (two map pictures, the soft glow around them, the school list, the monthly values, and a small description). |
 | `space/static/js/model.js` | The street map on the website: layers, streets and buildings when zoomed in, Sharpen slider, school dots, search bar, and the school card with its monthly chart. |
-| `tests/` | 42 automatic checks: the model's building blocks, the known-answer test, the website's data files, the daily archive check, and the real Lahore results (where built). Run with `python -m pytest tests`. |
+| `tests/` | 54 automatic checks: the model's building blocks, the known-answer test, the website's data files, the daily archive check, the website's stuck-sensor check (run with Node.js where it's installed), the archiver's recent readings, and the real Lahore results (where built). Run with `python -m pytest tests`. |
 | `.github/workflows/tests.yml` | Runs the automatic tests on GitHub whenever the model code or tests change. |
 | `docs/MODEL.md` | How the model works, in plain English. |
 | `docs/BUILD_GUIDE.md` | How to build the whole project again from scratch, step by step. |
 | `space/` | The website: server (`app.py`), station reader (`epa.py`), and the front end (`static/`). |
-| `jobs/archive_stations.py` | The station archiver: saves every new station reading to `stations/YYYY/MM/DD/HHMM.csv`, and the current readings to `latest.json`. |
+| `jobs/archive_stations.py` | The station archiver: saves every new station reading to `stations/YYYY/MM/DD/HHMM.csv`, and the current readings to `latest.json`, with each Lahore station's last 24 NO₂ readings so the website can spot a stuck sensor. |
+| `space/static/js/stuck.js` | The website's stuck-sensor check, the same rule as the model's, run every time the readings load. |
 | `jobs/run_archiver.py` | Runs the archiver on this PC (or another device) and pushes the readings to GitHub. Logs to `logs/archiver.log`. |
 | `jobs/phone_setup.sh` | Not in use. One-time setup for a **spare** Android phone (Termux), if we ever want the job off the PC (problem 31). |
 | `jobs/check_archive.py` + `.github/workflows/archive-check.yml` | The daily check: fails (and GitHub emails) if the last midday's readings (13:00 and 14:00) weren't saved. |

@@ -240,7 +240,7 @@ archive/stations/YYYY/MM/DD/HHMM.csv      (date and time of the fetch, UTC)
 - A reading is "seen" if the same station and timestamp is already in any file from the last 7 days.
 - Files are never rewritten, so the git history stays small.
 - Values are saved exactly as the page gives them, plus the fetch time. The weather forecast attached to each record is dropped: it isn't a measurement.
-- With `--latest`, it also writes `latest.json`: every station's current reading, cleaned, in the shape the website reads.
+- With `--latest`, it also writes `latest.json`: every station's current reading, cleaned, in the shape the website reads. Each Lahore station also carries its last 24 NO₂ readings (`no2_recent`), so the website can tell whether the sensor is stuck (step 35). Building those is wrapped so that, if it ever fails, the readings are still saved and `latest.json` is written without them.
 - It exits with an error if the page can't be read, or if even the newest reading is more than 3 hours old.
 
 Run it twice an hour: the page shows only the current hour's reading, so two tries an hour make it less likely that a late update or one failed run loses an hour.
@@ -625,17 +625,19 @@ What it showed:
 
 ### Step 31. Add automatic tests (`tests/`, `.github/workflows/tests.yml`)
 
-42 automatic checks, run with `python -m pytest tests` (10–15 seconds):
+54 automatic checks, run with `python -m pytest tests` (10–15 seconds):
 - **Building blocks** (`test_model_parts.py`): spreading never creates or loses NO₂; blurring a sum equals summing the blurs; the satellite sees NO₂ downwind; the fit finds a known recipe and never goes below zero; look-alike clues share credit; training leaves out edges, hills and land beyond the road map; a flat satellite with no sources gives a flat map.
 - **Broken sensors** (also `test_model_parts.py`, 8 checks, each copied from something the archive really showed): a working sensor keeps every reading; a stuck sensor is left out even after one jump; a sensor that gets stuck keeps its good readings; a quiet morning isn't mistaken for a stuck sensor; flat readings count across hours the PC missed; zeros are left out; one real-looking reading doesn't rescue a dead sensor; too few readings can't be compared.
 - **Known answer** (`test_known_answer.py`): worlds A, B and C keep doing at least as well as above, with a safety margin (R² ≥ 0.95 in A, ≥ 0.85 in B, no roads painted in C); the map never goes below zero.
 - **Real Lahore results** (`test_outputs.py`, only where `outputs/model/` exists, so not on GitHub): no negative recipe numbers; the fair test beats the shortcut and the forest; totals kept; every school's estimate inside its range; the street map ranks stations better than the satellite.
 - **Website files** (`test_web.py`): pictures match their description and sit over Lahore; tier counts match the schools; the files are up to date with the model; monthly values line up, peak in winter and keep the satellite's total; the soft glow surrounds the map and fades to nothing.
 - **Daily archive check** (`test_check_archive.py`): it fails, warns or passes by the midday hours alone; a late run gives the same answer; other districts and blank readings don't count; an empty archive fails.
+- **The website's stuck-sensor check** (`test_stuck_js.py`, 9 checks, runs the JavaScript with Node.js): it finds exactly the same stuck stretches as the model, on made-up cases and on every real station; it marks a stuck sensor, keeps it marked after a jump to a new frozen value, and unmarks it once its readings move again.
+- **The archiver's recent readings** (`test_archive_stations.py`, 3 checks): each website station gets its last 24 usable readings, oldest first; flagged, blank and negative readings and other stations are left out; an hour saved twice counts once.
 
-The GitHub workflow runs them on every change to `scripts/`, `jobs/`, `tests/` or the website's model files, with only four packages (`tests/requirements.txt`: numpy, scipy, rasterio, pytest).
+The GitHub workflow runs them on every change to `scripts/`, `jobs/`, `tests/`, the website's model files or its stuck-sensor check, with only four packages (`tests/requirements.txt`: numpy, scipy, rasterio, pytest).
 
-**Make sure the tests can fail.** We broke the model on purpose twice: making spreading create NO₂ out of nothing failed 6 tests, and dropping the wind shift failed 3. For the sensor rule: dropping the 12-hour condition failed 1 test, and switching the stuck check off failed 5.
+**Make sure the tests can fail.** We broke the model on purpose twice: making spreading create NO₂ out of nothing failed 6 tests, and dropping the wind shift failed 3. For the sensor rule: dropping the 12-hour condition failed 1 test, and switching the stuck check off failed 5. For the website's copy: dropping the 12-hour condition failed 1, unmarking a sensor on any jump failed 2, and never marking anything failed 5.
 
 ---
 
@@ -695,6 +697,11 @@ A full-screen WebGL canvas draws drifting smoke:
 2. **Live or not:** if the newest reading is under 3 hours old, the top-right pill says "Live" with a beating dot; otherwise it says "Last update" with the time, and the reading's label changes from "Lahore right now" to "Lahore at the last update". Never say "right now" about old data (problem 50).
 3. **The start page** shows the Lahore average AQI with its category (step 8's table), the highest NO₂ station, and a scrolling ticker of every station's NO₂.
 4. **The Map page** shows each station as a marker coloured by NO₂, and a **"compare against" switch** for the WHO guideline (10 µg/m³), its interim targets (20, 30) and Pakistan's limit (40). It counts the Lahore stations above the chosen line and dims the rest.
+5. **Spot stuck sensors every time the readings load** (`js/stuck.js`). The EPA doesn't flag them, and a frozen number looks like a real one (problem 58).
+   - Apply the model's rule (step 28) to each station's last 24 readings (`no2_recent`). A station is **stuck** if its newest reading sits in a stuck stretch, or if its readings haven't moved since the last one: a stuck sensor can jump to a new frozen value, and that isn't a recovery. A newest reading of exactly 0 is a fault too.
+   - Show a stuck station as a hollow, dashed dot with "stuck" instead of a number. Leave it out of the count, the highest-NO₂ figure and the ticker's colours, and say which stations were left out, under the count.
+   - **Nothing is marked for good.** The check runs every time the page loads (and every 10 minutes while it's open), so a sensor that recovers is shown normally again as soon as its readings move again.
+   - Test the JavaScript against the Python rule (`tests/test_stuck_js.py`, with Node.js), on made-up cases and on every real station in the archive. Two copies of one rule drift apart unless something checks them.
 
 > **Why the switch counts stations but not schools** (problem 42): the stations are in µg/m³, but the street map is in satellite units (µmol/m²). Counting schools "above 40 µg/m³" would be made up until we can translate units (Part 8). So schools are shown in tiers instead, and the panel says the street map isn't in µg/m³ yet.
 
@@ -887,7 +894,7 @@ python scripts\model_known_answer.py  # ~10 seconds: the made-up city test
 python scripts\ee_monthly.py          # ~15 seconds: monthly satellite NO2 + wind -> data/ee/
 python scripts\model_monthly.py       # ~11 seconds: the model month by month -> outputs/model/monthly.json
 python scripts\web_export.py          # seconds: the website's files -> space/static/data/model/
-python -m pytest tests                # 10-15 seconds: 42 automatic checks
+python -m pytest tests                # 10-15 seconds: 54 automatic checks
 
 # Part 6: look at the website locally
 python -m http.server 8080 --directory space/static     # then open http://localhost:8080
@@ -922,11 +929,12 @@ git push origin main
 | `space/epa.py` | Reads the EPA dashboard |
 | `space/static/` | The website (see the top of Part 6) |
 | `space/app.py`, `space/Dockerfile` | A small server version of the site, for local use or a paid host; not used live |
-| `jobs/archive_stations.py` | Saves new station readings and `latest.json` |
+| `jobs/archive_stations.py` | Saves new station readings and `latest.json` (with each Lahore station's last 24 NO₂ readings) |
 | `jobs/run_archiver.py` | Runs the archiver on the PC and pushes the readings |
 | `jobs/check_archive.py` | The daily "were the midday readings saved?" check |
 | `jobs/phone_setup.sh` | Not in use: setup for a spare Android phone |
-| `tests/` | 42 automatic checks |
+| `space/static/js/stuck.js` | The website's check for stuck station sensors, run every time the readings load |
+| `tests/` | 54 automatic checks |
 | `.github/workflows/pages.yml` | Publishes the website |
 | `.github/workflows/tests.yml` | Runs the tests |
 | `.github/workflows/archive-check.yml` | The daily archive check |

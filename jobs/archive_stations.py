@@ -15,7 +15,8 @@ kept), plus the fetch time. The 5-day weather forecast attached to each record i
 dropped: it is not a measurement.
 
 With --latest it also writes <out>/latest.json: the current reading of every station,
-cleaned, in the shape the website reads. It is rewritten only when new readings arrive.
+cleaned, in the shape the website reads, plus each Lahore station's last 24 NO2 readings
+(no2_recent) so the website can spot a stuck sensor. It is rewritten only when new readings arrive.
 
 Exit code 1 when the page can't be read, or when even the newest reading is older than
 STALE_HOURS.
@@ -41,6 +42,11 @@ COLUMNS = ["station_id", "station_name", "district", "city", "latitude", "longit
            "fetched_utc"]
 LOOKBACK_DAYS = 7
 STALE_HOURS = 3
+# latest.json also carries each website station's last NO2 readings, so the page can check, every
+# time it loads, whether a sensor is stuck (space/static/js/stuck.js). 24 readings always span
+# 12 hours or more, the length of a stuck stretch, however the PC's gaps fall.
+RECENT_READINGS = 24
+RECENT_DISTRICTS = {"Lahore"}       # the stations the website shows
 
 
 def cell(v) -> str:
@@ -67,6 +73,32 @@ def parse_time(ts: str) -> datetime | None:
         return datetime.fromisoformat(ts.replace("Z", "+00:00"))
     except (AttributeError, ValueError):
         return None
+
+
+def recent_no2(root: Path, now: datetime, ids: set[int]) -> dict[int, list[list]]:
+    """The last RECENT_READINGS usable NO2 readings of each station in ids, oldest first.
+
+    Each reading is [time, value], the time as UTC to the minute ("2026-12-21T10:00Z").
+    Usable means the same as in the model (scripts/model_map.py): a number, not negative,
+    and not flagged by the EPA. Zeros are kept; the website decides what they mean.
+    """
+    by_station: dict[int, dict[datetime, float]] = {}
+    for d in range(LOOKBACK_DAYS, -1, -1):
+        day = root / (now - timedelta(days=d)).strftime("%Y/%m/%d")
+        for f in sorted(day.glob("*.csv")):
+            with open(f, newline="", encoding="utf-8") as fh:
+                for r in csv.DictReader(fh):
+                    try:
+                        sid = int(r["station_id"])
+                        v = float(r["no2"])
+                    except (TypeError, ValueError):
+                        continue
+                    flags = (r.get("pollutant_flags") or "") + (r.get("qa_removed") or "")
+                    at = parse_time(r.get("timestamp"))
+                    if sid in ids and at and v >= 0 and "no2" not in flags.lower():
+                        by_station.setdefault(sid, {})[at.astimezone(timezone.utc)] = v
+    return {sid: [[t.strftime("%Y-%m-%dT%H:%MZ"), v] for t, v in sorted(hours.items())[-RECENT_READINGS:]]
+            for sid, hours in by_station.items()}
 
 
 def main() -> int:
@@ -111,6 +143,14 @@ def main() -> int:
     latest = args.out / "latest.json"
     if args.latest and (new or not latest.exists()):
         doc = {"source": "archive", "fetched_at": now.isoformat(), "stations": epa.parse(page)}
+        try:  # an extra for the website: never let it stop the readings being saved
+            shown = {s["id"] for s in doc["stations"] if s.get("district") in RECENT_DISTRICTS}
+            recent = recent_no2(root, now, shown)
+            for s in doc["stations"]:
+                if s["id"] in recent:
+                    s["no2_recent"] = recent[s["id"]]
+        except Exception as e:
+            print(f"WARNING: latest.json written without recent readings: {e}")
         # One station per line, so the git history shows readable changes.
         lines = ",\n".join(json.dumps(s, ensure_ascii=False) for s in doc["stations"])
         head = json.dumps({k: v for k, v in doc.items() if k != "stations"})[:-1]

@@ -177,6 +177,7 @@ The register has no licence of its own, so the school data is fine for this **no
 - [x] School layer: OSM + Overture + government register
 - [x] Credits on the site
 - [x] Archiver for aqi.punjab.gov.pk: all stations, every reading as CSV, plus `latest.json` (running from 10 December 2026; gaps when the PC is off)
+- [x] Stuck sensors: the EPA doesn't flag them, so the model and the website spot them with their own rule (from 21 December 2026, the website checks every time it loads)
 - [ ] Map the station IDs and names (Egerton Road, Wagha Border, the unnamed id 27, mobile units)
 - [ ] Confirm NO2 units and QA flag meanings
 - [ ] Download Table S1 from Pervez et al. 2021

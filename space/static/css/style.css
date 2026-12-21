@@ -303,6 +303,10 @@ body[data-page="map"] .stn-label { opacity: 1; transform: translate(0, -50%); }
 body[data-page="map"] .stn.is-under { filter: saturate(0.2) brightness(0.65); }
 body[data-page="map"] .stn.is-under .stn-ring { animation: none; opacity: 0; }
 .stn.is-focus .stn-core { box-shadow: 0 0 0 4px rgba(239, 230, 214, 0.25), 0 0 24px 4px var(--c); }
+/* A stuck sensor: a hollow, dashed dot with "stuck" where the number would be (js/stuck.js). */
+.stn.is-stuck .stn-core { background: transparent; border: 1px dashed var(--muted); box-shadow: none; }
+.stn.is-stuck .stn-ring { animation: none; opacity: 0; }
+.stn.is-stuck .stn-label b { font-size: 11px; font-style: italic; color: var(--muted); }
 
 /* ── 02 Map ───────────────────────────────────────────────── */
 
@@ -332,6 +336,8 @@ body[data-page="map"] .stn.is-under .stn-ring { animation: none; opacity: 0; }
 .count-of { font-size: 22px; color: var(--muted); margin-left: 4px; }
 .count-text { margin: 0; color: var(--paper-dim); font-size: 13.5px; line-height: 1.35; }
 .count-text b { color: var(--paper); font-weight: 500; }
+.count-note { margin: -4px 0 14px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.count-note[hidden] { display: none; }
 
 .station-list { list-style: none; margin: 0; padding: 0; }
 .station-list li {
@@ -344,6 +350,7 @@ body[data-page="map"] .stn.is-under .stn-ring { animation: none; opacity: 0; }
 .station-list .st-bar i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: var(--c); transition: width 1.2s var(--ease-out); }
 .station-list .st-val { font-family: var(--mono); font-size: 12px; text-align: right; color: var(--c); }
 .station-list li.is-under .st-name, .station-list li.is-under .st-val { opacity: 0.45; }
+.station-list li.is-stuck .st-val { color: var(--muted); font-style: italic; opacity: 1; }
 
 .layers-label { display: block; width: 100%; margin: 0 0 8px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 

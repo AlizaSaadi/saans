@@ -16,11 +16,11 @@ Saans sharpens satellite NO₂ over Lahore from 5 km pixels to a 100 m street ma
 ## What's here
 | Path | What it is |
 |---|---|
-| [`space/static/`](space/static/) | The website: a static WebGL front end with the 100 m street map, every school, a school search bar, and each school's NO₂ month by month. Station readings come from the archive's `latest.json` |
+| [`space/static/`](space/static/) | The website: a static WebGL front end with the 100 m street map, every school, a school search bar, and each school's NO₂ month by month. Station readings come from the archive's `latest.json`, and every time the page loads it checks whether any station's sensor is stuck |
 | [`space/`](space/) | Also a small FastAPI server and Dockerfile, for local use or a paid Hugging Face Space |
 | [`jobs/`](jobs/) | Station archiver: runs twice an hour on the owner's PC, plus the daily check that the midday readings were saved (`phone_setup.sh` is for a spare phone, not in use) |
 | [`scripts/`](scripts/) | Data steps (satellite and land data from Earth Engine, roads from OpenStreetMap, schools, preview maps) and the model (`model_*.py`) |
-| [`tests/`](tests/) | Automatic checks of the model (including a made-up city with a known answer) and of the website's data files. They run on GitHub after every change |
+| [`tests/`](tests/) | Automatic checks of the model (including a made-up city with a known answer), of the website's data files and its stuck-sensor check, and of the archiver. They run on GitHub after every change |
 | [`docs/`](docs/) | Log, model, plan and data documentation |
 | `data/`, `outputs/` | Built data and preview images (not in git; rebuild with the scripts) |
 
@@ -68,7 +68,7 @@ pip install -r tests/requirements.txt
 python -m pytest tests
 ```
 
-The building-block tests, the known-answer test and the checks on the website's files need no extra data. The checks on the real Lahore results run only where `outputs/model/` has been built.
+The building-block tests, the known-answer test and the checks on the website's files need no extra data. The checks on the real Lahore results run only where `outputs/model/` has been built, and the website's stuck-sensor check only where Node.js is installed.
 
 ## Data credits
 

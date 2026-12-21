@@ -1,5 +1,6 @@
 import { Smog } from './smog.js';
 import { createModel } from './model.js';
+import { sensorStatus } from './stuck.js';
 
 const STYLE_URL = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
 // Station readings: the archiver job (jobs/run_archiver.py) rewrites this file whenever new readings
@@ -255,6 +256,12 @@ async function loadLive() {
     try { data = await (await fetch('data/stations_snapshot.json')).json(); data.source = 'snapshot'; } catch {}
   }
   if (!data) { setPill('offline', 'Offline'); return; }
+  // Every time the readings load, check each sensor again: stuck ones are marked and left out of the
+  // counts, and one that has recovered is shown normally again (js/stuck.js).
+  for (const s of data.stations || []) {
+    const status = s.no2 == null ? 'ok' : sensorStatus(s.no2_recent);
+    s.fault = status === 'stuck' ? 'stuck' : status === 'zero' ? 'reads 0' : null;
+  }
   const first = !state.data;
   state.data = data;
   render();
@@ -266,6 +273,15 @@ function lahore() {
   const all = state.data?.stations || [];
   return all.filter((s) => s.district === 'Lahore');
 }
+
+// A reading from a faulty sensor isn't shown as a number or counted anywhere.
+const no2Of = (s) => (s.fault ? null : s.no2);
+const shortName = (s) => s.name.replace(/,?\s*Lahore$/i, '');
+const FAULT_WHY = {
+  stuck: 'Left out: this sensor looks stuck (its readings have barely moved for 12 hours or more).',
+  'reads 0': 'Left out: a reading of exactly 0 isn\u2019t a measurement.',
+};
+const valueText = (s, digits) => (s.fault ? s.fault : fmt(s.no2, digits));
 
 function setPill(st, text) {
   $('#livePill').dataset.state = st;
@@ -289,15 +305,15 @@ function render() {
   countUp($('#cityAqi'), avg);
   $('.reading-value').style.setProperty('--cat', info.c);
   $('#cityCat').textContent = info.label;
-  const top = [...st].filter((s) => s.no2 != null).sort((a, b) => b.no2 - a.no2)[0];
+  const top = [...st].filter((s) => no2Of(s) != null).sort((a, b) => b.no2 - a.no2)[0];
   $('#maxNo2').innerHTML = top ? `${fmt(top.no2)} <small style="font-family:var(--mono);font-size:10px;color:var(--muted)">µg/m³</small>` : '—';
   $('#maxNo2Where').textContent = top ? top.name.replace(/,?\s*Lahore$/i, '') : '';
   $('#stationCount').textContent = st.length;
   $('#readingTime').textContent = time;
 
   // Ticker (duplicated for a seamless loop)
-  const items = [...st].sort((a, b) => (b.no2 ?? -1) - (a.no2 ?? -1)).map((s) =>
-    `<span class="ticker-item" style="--c:${tierVar(s.no2)}"><span>${esc(s.name.replace(/,?\s*Lahore$/i, ''))}</span><b>${fmt(s.no2, 1)}</b></span>`).join('');
+  const items = [...st].sort((a, b) => (no2Of(b) ?? -1) - (no2Of(a) ?? -1)).map((s) =>
+    `<span class="ticker-item" style="--c:${tierVar(no2Of(s))}"><span>${esc(shortName(s))}</span><b>${esc(valueText(s, 1))}</b></span>`).join('');
   $('#ticker').innerHTML = items + items;
 
   // Alerts preview (live numbers only)
@@ -330,7 +346,7 @@ function countUp(el, to) {
 function renderMarkers(st) {
   if (!map) return;
   for (const s of st) {
-    const size = 8 + Math.sqrt(Math.max(0, s.no2 ?? 0)) * 1.25;
+    const size = 8 + Math.sqrt(Math.max(0, no2Of(s) ?? 0)) * 1.25;
     let m = state.markers.get(s.id);
     if (!m) {
       const el = document.createElement('div');
@@ -347,31 +363,40 @@ function renderMarkers(st) {
       && o.longitude - s.longitude < 0.06 && Math.abs(o.latitude - s.latitude) < 0.025);
     el.classList.toggle('stn--left', crowded);
     el.style.setProperty('--s', `${size.toFixed(1)}px`);
-    el.style.setProperty('--c', tierVar(s.no2));
-    el.dataset.no2 = s.no2 ?? '';
-    $('.stn-label', el).innerHTML = `${esc(s.name.replace(/,?\s*Lahore$/i, ''))}<b>${fmt(s.no2, 1)}</b>`;
+    el.style.setProperty('--c', tierVar(no2Of(s)));
+    el.dataset.no2 = no2Of(s) ?? '';
+    el.classList.toggle('is-stuck', !!s.fault);
+    el.title = s.fault ? `${s.name}: ${FAULT_WHY[s.fault]}` : '';
+    $('.stn-label', el).innerHTML = `${esc(shortName(s))}<b>${esc(valueText(s, 1))}</b>`;
   }
 }
 
 function renderStationList(st) {
-  const max = Math.max(...st.map((s) => s.no2 ?? 0), 1);
+  const max = Math.max(...st.map((s) => no2Of(s) ?? 0), 1);
   $('#stationList').innerHTML = [...st]
-    .sort((a, b) => (b.no2 ?? -1) - (a.no2 ?? -1))
-    .map((s) => `<li data-id="${s.id}" data-no2="${s.no2 ?? ''}" style="--c:${tierVar(s.no2)}">
-        <span class="st-name">${esc(s.name.replace(/,?\s*Lahore$/i, ''))}</span>
-        <span class="st-bar"><i style="--w:${(((s.no2 ?? 0) / max) * 100).toFixed(1)}%"></i></span>
-        <span class="st-val">${fmt(s.no2, 1)}</span></li>`)
+    .sort((a, b) => (no2Of(b) ?? -1) - (no2Of(a) ?? -1))
+    .map((s) => `<li data-id="${s.id}" data-no2="${no2Of(s) ?? ''}" style="--c:${tierVar(no2Of(s))}"
+          class="${s.fault ? 'is-stuck' : ''}" title="${s.fault ? esc(FAULT_WHY[s.fault]) : ''}">
+        <span class="st-name">${esc(shortName(s))}</span>
+        <span class="st-bar"><i style="--w:${(((no2Of(s) ?? 0) / max) * 100).toFixed(1)}%"></i></span>
+        <span class="st-val">${esc(valueText(s, 1))}</span></li>`)
     .join('');
   $$('#stationList li').forEach((li) => li.addEventListener('click', () => focusStation(Number(li.dataset.id))));
 }
 
 function applyThreshold() {
   const t = state.threshold;
-  const st = lahore().filter((s) => s.no2 != null);
+  const st = lahore().filter((s) => no2Of(s) != null);
   const over = st.filter((s) => s.no2 > t).length;
   $('#overCount').textContent = over;
   $('#totalCount').textContent = st.length;
   $('#thresholdText').textContent = t;
+  const faulty = lahore().filter((s) => s.fault);
+  $('#stuckNote').hidden = !faulty.length;
+  $('#stuckNote').textContent = faulty.length
+    ? `Left out: ${faulty.map((s) => `${shortName(s)} (${s.fault})`).join(', ')}. `
+      + 'A sensor counts as stuck when its readings barely move for 12 hours or more. Checked again every time the page loads.'
+    : '';
   for (const [, m] of state.markers) {
     const v = Number(m.getElement().dataset.no2);
     m.getElement().classList.toggle('is-under', !(v > t));

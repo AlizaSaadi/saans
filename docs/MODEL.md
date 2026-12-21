@@ -192,6 +192,7 @@ The real test of sharpening is the ground stations, because only they measure at
   - **Barki Road** is left out: all 64 of its readings sit in stuck stretches (about 22.8 until 14 December, then about 24.0).
   - **GT Road** worked until 14 December, then got stuck at about 21. Its 24 earlier readings are kept and its 37 stuck ones left out.
   - The archive still keeps every raw reading; the screening happens only when the readings are used.
+  - The website uses the same rule on the live readings, every time it loads (`space/static/js/stuck.js`): a stuck station is marked "stuck" and left out of the live count, and shown normally again once its readings move.
 - **GT Road also reads oddly low when it works** (about 10 µg/m³, the lowest in Lahore, on one of the busiest roads). We don't drop a station just because it disagrees with the model.
 - **The result doesn't hinge on the odd sensors.** We tried it with all hours or midday hours only (when the satellite passes), without GT Road, and with the old whole-archive rule. In every version, the street map ranked the stations better than the satellite alone (ρ 0.60–0.82, against 0.14–0.64).
 
@@ -251,7 +252,7 @@ What this tells us:
 
 ### Automatic tests
 
-The folder `tests/` holds 42 automatic checks (27 for the model, 9 that the website's files match it, including the monthly values and the soft edge around the map, and 6 for the daily archive check). They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
+The folder `tests/` holds 54 automatic checks (27 for the model, 9 that the website's files match it, including the monthly values and the soft edge around the map, 6 for the daily archive check, 9 that the website's stuck-sensor check agrees with the model's, and 3 for the recent readings the archiver adds for it). They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
 - **The building blocks:**
   - spreading never creates or loses NO₂;
   - blurring a sum equals summing the blurs (the reason the whole method works);
