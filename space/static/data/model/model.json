@@ -96,8 +96,8 @@
  "checks": {
   "fair_test_r2": 0.91,
   "satellite_total_kept": -0.00012,
-  "station_rank_map": 0.7,
-  "station_rank_satellite": 0.2,
+  "station_rank_map": 0.673,
+  "station_rank_satellite": 0.318,
   "stations": 11
  },
  "monthly": {

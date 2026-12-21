@@ -16,13 +16,14 @@ between 75 and 300 m; the spread between them is the uncertainty.
 Writes to outputs/model/:
     no2_lahore_100m.tif   middle estimate, 5% and 95% bounds, and the raw satellite (µmol/m²)
     schools_no2.csv/.geojson   every school with its estimate, range and rank
-    map_check.json        checks: agreement with the satellite, coverage, first station comparison
+    map_check.json        checks: agreement with the satellite, coverage, station comparison
 """
 from __future__ import annotations
 
 import csv
 import json
 import time
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -96,39 +97,83 @@ class Sharpener:
         return local100 + smooth100, local100, smooth1, local1
 
 
-MIN_READINGS = 6
-MIN_SPREAD = 0.5          # µg/m³: a working NO2 sensor moves more than this over several hours
+MIN_READINGS = 6          # usable readings a station needs before it is compared with the map
+# A stuck sensor: STUCK_READINGS or more readings in a row, spanning STUCK_HOURS or more, that all
+# stay within STUCK_RANGE of each other. Real NO2 rises and falls through the day. A working sensor
+# can be this flat for 6 hours on a quiet morning (seen at Jhelum and Bahawalpur), but not for 12.
+STUCK_RANGE = 0.5         # µg/m³
+STUCK_READINGS = 6
+STUCK_HOURS = 12
+
+Readings = list[tuple[datetime, float]]
 
 
-def station_means(path: Path) -> dict[str, tuple[float, int, float]]:
-    """(average NO2, readings, spread) per station; readings the EPA flagged are left out.
+def station_readings(path: Path) -> dict[str, Readings]:
+    """Every NO2 reading per station, oldest first, one per hour. Readings the EPA flagged are left out.
 
     The archive keeps every raw reading. Screening for broken sensors happens here, when the
-    readings are used (see sensor_problem).
+    readings are used (see screen).
     """
-    sums: dict[str, list[float]] = {}
+    by_station: dict[str, dict[datetime, float]] = {}
     for f in sorted(path.rglob("*.csv")):
-        for r in csv.DictReader(open(f, encoding="utf-8")):
-            flags = (r.get("pollutant_flags") or "") + (r.get("qa_removed") or "")
-            try:
-                v = float(r["no2"])
-            except (TypeError, ValueError):
-                continue
-            if "no2" in flags.lower() or v < 0:
-                continue
-            sums.setdefault(r["station_id"], []).append(v)
-    return {k: (float(np.mean(v)), len(v), float(np.std(v))) for k, v in sums.items()}
+        with open(f, encoding="utf-8", newline="") as fh:
+            for r in csv.DictReader(fh):
+                flags = (r.get("pollutant_flags") or "") + (r.get("qa_removed") or "")
+                try:
+                    v = float(r["no2"])
+                    at = datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00"))
+                except (TypeError, ValueError):
+                    continue
+                if "no2" in flags.lower() or v < 0:
+                    continue
+                by_station.setdefault(r["station_id"], {})[at] = v
+    return {k: sorted(v.items()) for k, v in by_station.items()}
 
 
-def sensor_problem(mean: float, n: int, spread: float) -> str | None:
-    """Why a station's NO2 can't be used, or None if it looks like a working sensor."""
-    if n < MIN_READINGS:
-        return f"only {n} readings"
-    if mean <= 0:
-        return "always zero"
-    if spread < MIN_SPREAD:
-        return f"stuck: hardly changes (spread {spread:.2f} µg/m³ over {n} hours)"
-    return None
+def stuck_readings(readings: Readings) -> list[bool]:
+    """For each reading, whether it is part of a stuck stretch (see STUCK_RANGE).
+
+    "In a row" counts the saved readings, so a stretch can run across hours the PC missed.
+    The sensor is judged stretch by stretch, not over the whole archive: one jump (Barki Road on
+    14 December) or one odd reading (Gujrat on 21 December) can't hide weeks of stuck readings,
+    and a sensor that worked before it got stuck (GT Road) keeps its good readings.
+    """
+    stuck = [False] * len(readings)
+    for i, (start, first) in enumerate(readings):
+        lo = hi = first
+        j = i
+        while j + 1 < len(readings):
+            nxt = readings[j + 1][1]
+            if max(hi, nxt) - min(lo, nxt) >= STUCK_RANGE:
+                break
+            j += 1
+            lo, hi = min(lo, nxt), max(hi, nxt)
+        if j - i + 1 >= STUCK_READINGS and readings[j][0] - start >= timedelta(hours=STUCK_HOURS):
+            stuck[i:j + 1] = [True] * (j + 1 - i)
+    return stuck
+
+
+def screen(readings: Readings) -> tuple[list[float], int, int]:
+    """(readings kept, readings left out as stuck, readings left out for being exactly 0).
+
+    A reading of exactly 0 isn't a measurement: the air in a Punjab town always has some NO2.
+    """
+    stuck = stuck_readings(readings)
+    kept = [v for (_, v), s in zip(readings, stuck) if not s and v != 0]
+    zeros = sum(1 for (_, v), s in zip(readings, stuck) if not s and v == 0)
+    return kept, sum(stuck), zeros
+
+
+def sensor_problem(kept: int, stuck: int, zeros: int) -> str | None:
+    """Why a station can't be compared, or None if enough of its readings look like a working sensor."""
+    if kept >= MIN_READINGS:
+        return None
+    total = kept + stuck + zeros
+    if stuck and stuck >= zeros:
+        return f"stuck: {stuck} of {total} readings barely moved for {STUCK_HOURS} hours or more"
+    if zeros:
+        return f"reads 0: {zeros} of {total} readings are exactly 0"
+    return f"only {kept} readings"
 
 
 def write_tif(path: Path, grid, bands: dict[str, np.ndarray]) -> None:
@@ -234,41 +279,44 @@ def main() -> None:
         if vals:
             print(f"   {sector:<20} {len(vals):>5} schools, median {np.median(vals):.0f}")
 
-    # First look at the stations (very early: hours of readings, from a different winter)
+    # Station check (early: days of readings, from this winter, against last winter's satellite)
     station_check = None
     if ARCHIVE.exists():
-        means = station_means(ARCHIVE)
+        readings = station_readings(ARCHIVE)
         stations = list(csv.DictReader(open(mc.EE / "stations.csv", encoding="utf-8")))
         sr, scc = mc.lonlat_to_cells(lg, [float(s["lon"]) for s in stations], [float(s["lat"]) for s in stations])
         pts, left_out = [], {}
         for s, rr, cc in zip(stations, sr, scc):
             if not (0 <= rr < lg.h and 0 <= cc < lg.w and np.isfinite(p50[rr, cc])):
                 continue
-            if s["station_id"] not in means:
+            if s["station_id"] not in readings:
                 left_out[s["name"]] = "no readings"
                 continue
-            problem = sensor_problem(*means[s["station_id"]])
+            kept, stuck, zeros = screen(readings[s["station_id"]])
+            problem = sensor_problem(len(kept), stuck, zeros)
             if problem:
                 left_out[s["name"]] = problem
                 continue
-            pts.append((s["name"], means[s["station_id"]][0], means[s["station_id"]][1],
+            pts.append((s["name"], float(np.mean(kept)), len(kept), stuck + zeros,
                         float(p50[rr, cc]), float(sat100[rr, cc])))
         if len(pts) >= 5:
             obs = [p[1] for p in pts]
-            rho_map = spearmanr(obs, [p[3] for p in pts]).statistic
-            rho_sat = spearmanr(obs, [p[4] for p in pts]).statistic
+            rho_map = spearmanr(obs, [p[4] for p in pts]).statistic
+            rho_sat = spearmanr(obs, [p[5] for p in pts]).statistic
             hours = int(np.median([p[2] for p in pts]))
-            print(f"\nFirst station check ({len(pts)} Lahore stations, about {hours} hourly readings each, "
+            print(f"\nStation check ({len(pts)} Lahore stations, about {hours} hourly readings each, "
                   f"this winter vs last winter's satellite):")
             print(f"   rank agreement with stations: street map ρ = {rho_map:.2f}; satellite alone ρ = {rho_sat:.2f}")
             for p in sorted(pts, key=lambda t: -t[1]):
-                print(f"   {p[0]:<34} station {p[1]:5.1f}   map {p[3]:5.0f}   satellite {p[4]:5.0f}")
+                dropped = f"   ({p[3]} stuck or zero readings left out)" if p[3] else ""
+                print(f"   {p[0]:<34} station {p[1]:5.1f}   map {p[4]:5.0f}   satellite {p[5]:5.0f}{dropped}")
             for name, why in left_out.items():
                 print(f"   left out: {name} ({why})")
             station_check = {"stations": len(pts), "hours_median": hours, "rho_map": round(float(rho_map), 3),
                              "rho_satellite": round(float(rho_sat), 3), "left_out": left_out,
                              "points": [{"name": p[0], "station_no2": round(p[1], 1), "readings": p[2],
-                                         "map": round(p[3], 1), "satellite": round(p[4], 1)} for p in pts]}
+                                         "readings_left_out": p[3], "map": round(p[4], 1),
+                                         "satellite": round(p[5], 1)} for p in pts]}
 
     # Save
     write_tif(mc.OUT / "no2_lahore_100m.tif", lg, {"no2": p50, "no2_low": p5, "no2_high": p95, "satellite": sat100})

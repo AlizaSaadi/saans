@@ -178,17 +178,22 @@ All **2,778 schools** have an estimate. For each one, `outputs/model/schools_no2
 - whether it is **clearly** above or below typical: even the low end of its range is above typical, or even the high end is below;
 - the distance to the nearest major road.
 
-### Step 9. A first check against ground stations
+### Step 9. A check against ground stations
 
-The real test of sharpening is the ground stations, because only they measure at street level. We have only **about 13 hourly readings per station so far**, from this winter (the satellite map is last winter). So this is a first look, not proof:
+The real test of sharpening is the ground stations, because only they measure at street level. We have **about 63 hourly readings per station so far** (10–21 December), from this winter (the satellite map is last winter). So this is still an early check, not proof:
 
-- **Rank agreement with 11 Lahore stations:** street map **ρ = 0.73**; satellite alone **ρ = 0.25**. When the map was rebuilt later the same day, with a few more readings (9–14 per station), it came out at **0.70 against 0.20**. With so few hours the exact number moves, but the street map still ranks the stations better.
-- **Multan Road is the clearest example.** The satellite rates it low (108), but the station there reads the second-highest NO₂ in Lahore. The street map moves it up (243), because the station sits on a major road.
-- **Broken sensors are left out automatically.** A station is left out if its NO₂ is always zero, or hardly changes (by less than 0.5 µg/m³) over at least 6 hours.
-  - That rule removes **Barki Road**, whose reading stays between 22.7 and 23.0 hour after hour, while every other station moves a lot.
+- **Rank agreement with 11 Lahore stations:** street map **ρ = 0.67**; satellite alone **ρ = 0.32**.
+  - Earlier versions, from 9–14 readings per station, gave 0.73 against 0.25, then 0.70 against 0.20. The gap has narrowed, but the street map still ranks the stations better.
+  - With only 11 stations the number moves a lot. Resampling the stations puts the street map's ρ anywhere from 0.19 to 0.90, and it beats the satellite in 93% of resamples.
+- **Multan Road is the clearest example.** The satellite rates it among the lowest (108), but the station there reads the fourth-highest NO₂ of the 11. The street map moves it up (243), because the station sits on a major road.
+- **Broken sensors are screened out automatically, a stretch at a time.** A reading is left out if it's part of a **stuck stretch**: 6 or more readings in a row, over 12 hours or more, that all stay within 0.5 µg/m³ of each other. Readings of exactly 0 are left out too. A station needs 6 readings left to be compared.
+  - Why 12 hours: real NO₂ rises and falls through the day. A working sensor at a clean site can stay this flat for 6 hours on a quiet morning (Jhelum and Bahawalpur did), but not for 12.
+  - Why a stretch at a time, not the whole archive: one jump or one odd reading would hide weeks of stuck readings (problem 58 in the project log).
+  - **Barki Road** is left out: all 64 of its readings sit in stuck stretches (about 22.8 until 14 December, then about 24.0).
+  - **GT Road** worked until 14 December, then got stuck at about 21. Its 24 earlier readings are kept and its 37 stuck ones left out.
   - The archive still keeps every raw reading; the screening happens only when the readings are used.
-- **GT Road reads oddly low** (about 7 µg/m³, the lowest in Lahore, on one of the busiest roads). Its readings do move, so the rule keeps it. We don't drop a station just because it disagrees with the model.
-- **The result doesn't hinge on the odd sensors.** We tried it with and without Barki Road and GT Road, and with all hours or midday hours only (when the satellite passes). In every version, the street map ranked the stations better than the satellite alone (ρ 0.74–0.95, against 0.21–0.72).
+- **GT Road also reads oddly low when it works** (about 10 µg/m³, the lowest in Lahore, on one of the busiest roads). We don't drop a station just because it disagrees with the model.
+- **The result doesn't hinge on the odd sensors.** We tried it with all hours or midday hours only (when the satellite passes), without GT Road, and with the old whole-archive rule. In every version, the street map ranked the stations better than the satellite alone (ρ 0.60–0.82, against 0.14–0.64).
 
 ### Step 10. Month by month
 
@@ -246,7 +251,7 @@ What this tells us:
 
 ### Automatic tests
 
-The folder `tests/` holds 38 automatic checks (23 for the model, 9 that the website's files match it, including the monthly values and the soft edge around the map, and 6 for the daily archive check). They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
+The folder `tests/` holds 42 automatic checks (27 for the model, 9 that the website's files match it, including the monthly values and the soft edge around the map, and 6 for the daily archive check). They run on GitHub every time the model code changes (`.github/workflows/tests.yml`), and on this PC with `python -m pytest tests`.
 - **The building blocks:**
   - spreading never creates or loses NO₂;
   - blurring a sum equals summing the blurs (the reason the whole method works);
@@ -326,4 +331,4 @@ They need the inputs from the data steps in the [README](../README.md#rebuild-th
 | `fit.json` | The recipe, its 200 refits, the blur, and every test score |
 | `no2_lahore_100m.tif` | The 100 m map: middle estimate, low and high (5–95%), and the satellite's own value |
 | `schools_no2.csv`, `.geojson` | Every school with its estimate, range, rank and group |
-| `map_check.json` | The satellite-agreement check, coverage, and the first station check |
+| `map_check.json` | The satellite-agreement check, coverage, and the station check |

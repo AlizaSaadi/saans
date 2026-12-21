@@ -4,7 +4,7 @@ This file tells the whole story of the project: what we are making, how it works
 
 **Keep it up to date:** when something new happens, add a line to the timeline (section 4). When something goes wrong, add it to the problem list (section 5) with the same three parts: *what happened*, *why*, *what we did*. Use short, simple sentences.
 
-Last updated: 13 December 2026. **The model has its own plain-English page: [MODEL.md](MODEL.md). To build the whole project again from scratch, follow [BUILD_GUIDE.md](BUILD_GUIDE.md).**
+Last updated: 21 December 2026. **The model has its own plain-English page: [MODEL.md](MODEL.md). To build the whole project again from scratch, follow [BUILD_GUIDE.md](BUILD_GUIDE.md).**
 
 ---
 
@@ -66,7 +66,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 | **6. Stay honest** | The smooth part is taken straight from the satellite, so the satellite, looking at our map, sees what it really saw: total kept within 0.01%, typical square within 0.4%. The sharp map moves NO₂ around inside the blur, but can't invent or lose any. | ✅ Done |
 | **7. Translate** | Compare with ground stations to turn satellite units into µg/m³, the air people breathe. Needs a few weeks of station readings and the satellite for the same weeks. | ⏳ Waiting for station data |
 | **8. Read at schools** | For every school: a best estimate, a low–high range, and its rank against other Lahore schools. Comparing with WHO's 10 and the 20, 30 and 40 targets waits for step 7. | ✅ Done (ranks); ⏳ µg/m³ |
-| **9. Test** | Leave-one-city-out test: R² 0.91 against 0.07 for filling the hole from the countryside. First station check: the street map ranks 11 Lahore stations far better than the satellite alone (ρ 0.73 vs 0.25), from only hours of readings. | ✅ Done; repeat with more station data |
+| **9. Test** | Leave-one-city-out test: R² 0.91 against 0.07 for filling the hole from the countryside. Station check: the street map ranks 11 Lahore stations better than the satellite alone (ρ 0.67 vs 0.32, from 11 days of readings; the first look, from hours, gave 0.73 vs 0.25). | ✅ Done; repeat as the archive grows |
 | **10. Show** | Put it on the website: the street map, a satellite-to-street "Sharpen" slider, every school as a dot, a school search bar over the map, and a card for each school with its NO₂ month by month. | ✅ Done |
 
 **Why this way?** It is a well-known approach in air-pollution research ("downscaling" plus "land-use regression"). It needs no sensors of our own, only free data, and it can be built in days. The full explanation, with numbers and pictures, is in [MODEL.md](MODEL.md).
@@ -193,6 +193,23 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - **GitHub's daily check does run, but 16–17 hours late,** and it failed both times (problem 39, updated).
 - **Sensors:** Barki Road is still stuck (22.6–23.0). Narowal hardly leaves zero. Multan Road gave one blank and one 0 on the morning of 13 December, then went back to normal.
 - **Rewrote the daily check** so it asks about the midday readings and gives the right answer even when GitHub runs it late (problem 39). **Added 6 checks** of it. **38 automatic checks** now.
+
+### Is there enough data yet? (21 December 2026)
+- **What the archive holds:** 87 saved snapshots, 5,062 readings from 80 stations (10 to 21 December), no duplicates, NO₂ present in 97%.
+- **Whole days: no.** Only 65 of about 257 hours since the start are complete (a quarter). The PC was asleep or in standby the rest of the time. That's far too patchy for 24-hour or monthly averages, which need about 75% of the hours (see DATA_SOURCES.md).
+- **Middays: getting there.** The µg/m³ translation only needs the readings near the satellite's pass. 13:00 or 14:00 was saved on **7 of the 11 days** from 11 to 21 December, and both hours on 3 (11, 16 and 18 December). Missed: 12 December (PC turned off), 15 December (asleep all day), 19 December (asleep from 10:42) and 20 December (standby from 12:18 to 16:48).
+- **The satellite, same days:** it had a usable reading over all 11 Lahore stations on 7 of the 10 days from 11 to 20 December (cloud and fog block the rest). A day only counts for the translation if both the station's midday reading and the satellite's reading exist. So far, **63 of 76 working stations have at least 4 such days and 41 have 5.** Lahore's 10 working stations have 3–5 each.
+- **How stable are the station averages?** One day's midday reading says little about a station's usual level (reliability 0.58 on a 0–1 scale). Averaging helps: about 0.89 for 6 days, 0.93 for 10 and 0.97 for 20. Two separate 3-day halves rank the stations with ρ 0.72.
+- **Verdict: not enough yet for the translation.** Our own bar (a choice, not a rule): at least 10 matched days at most stations. At the pace so far, about one matched day every two to three days, that's **around 3 January**. If midday were saved every day, it would be about 29 December.
+- **Two things found on the way:**
+  - The standard satellite data in Earth Engine (the version the map is built from) runs about **10 days behind**: today it ends at 11 December (problem 59).
+  - The broken-sensor rule **no longer catches Barki Road or Gujrat** with this much data (problem 58).
+- **Fixed the broken-sensor rule** (problem 58): it now looks for stuck stretches, not the spread of the whole archive. On the way it found that **GT Road got stuck on 14 December**. 8 new checks, **42 automatic checks** now, all passing.
+- **Repeated the station check** with about 63 readings per station instead of 9–14:
+  - The street map ranks the 11 Lahore stations with **ρ 0.67**, against **0.32** for the satellite alone (before: 0.70 against 0.20). The gap narrowed, but the street map is still better.
+  - With 11 stations the number moves a lot: resampling them puts the street map anywhere from 0.19 to 0.90, and it beats the satellite in 93% of resamples.
+  - It holds with midday hours only (0.61 against 0.22), without GT Road (0.82 against 0.64), and with the old rule (0.60 against 0.14).
+  - Only the station check changed. The map, the schools and the satellite check came out exactly the same. The website's `model.json` carries the two new numbers; the site doesn't show them.
 
 ---
 
@@ -407,7 +424,7 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - *Why:* most likely faulty or uncalibrated sensors. The EPA flags some bad readings itself (it removed 5 of Egerton Road's 12), but not these.
 - *What we did:*
   - The archive keeps every raw reading, untouched.
-  - The model's station check now leaves out a station whose NO₂ is always zero or hardly changes (by less than 0.5 µg/m³ over at least 6 hours). That removes Barki Road.
+  - The model's station check now leaves out a station whose NO₂ is always zero or hardly changes (by less than 0.5 µg/m³ over at least 6 hours). That removes Barki Road. *(On 21 December this stopped working and was replaced by a stretch-by-stretch rule: problem 58.)*
   - GT Road stays in: its readings do move, and dropping a station only because it disagrees with the model would be cheating.
   - We checked that the result doesn't depend on these two. With or without them, and using all hours or midday only, the street map always ranked the stations better than the satellite alone.
 
@@ -563,6 +580,29 @@ It is a portfolio project: built by one person, in Python, with free data and fr
 - *What would fix it:* having the PC on from about 13:15 to 14:20 PKT, which catches the 13:00 and 14:00 readings; or moving the job to a spare device that stays on. Either is the owner's call.
 - *Not a fault:* one run at 08:42 on 13 December stops after its first line. The PC restarted a minute later, and the 08:47 run saved everything.
 
+### Is there enough data?
+
+**58. The broken-sensor rule stopped catching broken sensors.**
+- *What happened:* on 21 December, the model's rule (problem 38) was run on the whole archive. It no longer leaves out Barki Road or DC Office Gujrat.
+- *Why:* the rule looks at the spread of all of a station's readings together.
+  - Barki Road is still stuck, but it jumped once, from about 22.8 to about 24.0 at 16:00 on 14 December, and has been flat again since. That one step makes the spread 0.60, just over the 0.5 limit.
+  - Gujrat read 0 at every saved hour until 14:00 on 21 December, when it read 28. That may be a repair or a glitch. Either way, its average is now 2.3, so it isn't "always zero" any more, and its 11 zero hours would be averaged in.
+- *What it means:* the longer the archive gets, the more likely a broken sensor has one jump or one odd reading. A rule over the whole archive gets weaker with time.
+- *What we did:* the sensor is now judged a stretch at a time (`screen()` in `scripts/model_map.py`).
+  - A reading is left out if it's part of a **stuck stretch**: 6 or more readings in a row, over 12 hours or more, all within 0.5 µg/m³ of each other. Readings of exactly 0 are left out too. A station needs 6 readings left to be compared.
+  - **First idea, judging each day:** Barki Road's jump day would pass as a working day, and many days have too few readings to judge (the PC was asleep). Looking for stuck stretches works across days.
+  - **Second try, 6 flat readings in a row:** also caught Jhelum and Bahawalpur, which are working sensors at clean sites that stayed flat for 6 hours on a quiet morning. Adding "over 12 hours or more" fixed that, because real NO₂ rises and falls through the day.
+  - **We looked at every station the rule touches.** Besides Barki Road, Narowal, Gujrat and Muzaffargarh, it trims stretches from four stations outside Lahore: very low, flat readings (0–2 µg/m³) at Hafizabad and Kasur before they started reading normally on 11–13 December, and Faisalabad and Rahim Yar Khan sitting almost still at a very low level (about 0.75 and about 2) for 12 hours or more. All look like real faults.
+  - **It found a new one: GT Road got stuck on 14 December.** Before that its readings moved by 5–19 µg/m³ a day; since about 16:00 on 14 December they have sat between 20.7 and 21.1. Its 24 readings from before are kept and its 37 stuck ones left out (its average drops from 16.5 to 9.6).
+  - Barki Road's jump came in the same hour. Two sensors changing at once may point to a change on the EPA's side rather than two separate faults; we can't tell from here.
+  - 8 new automatic checks, each copied from something the archive really showed. We made sure they fail if the rule is loosened.
+  - Then we repeated the station check (see the timeline, 21 December).
+
+**59. The standard satellite data arrives about 10 days late.**
+- *What happened:* on 21 December, the standard Sentinel-5P NO₂ data in Earth Engine (`OFFL`, the version the map is built from) ended at 11 December. The faster near-real-time version (`NRTI`) was up to date.
+- *Why:* the standard version is processed more carefully, which takes days.
+- *What it means:* the µg/m³ translation can be fitted about 10 days after the last station day it uses, unless we first check that the near-real-time version agrees with the standard one at the stations and use it instead.
+
 ---
 
 ## 6. What the data tells us so far
@@ -621,7 +661,7 @@ These are early numbers from the inputs, before the model is built.
 | `scripts/model_monthly.py` | Runs the model again for each month and reads every school → `outputs/model/monthly.json`. |
 | `scripts/web_export.py` | Turns the model's results into the files the website loads → `space/static/data/model/` (two map pictures, the soft glow around them, the school list, the monthly values, and a small description). |
 | `space/static/js/model.js` | The street map on the website: layers, streets and buildings when zoomed in, Sharpen slider, school dots, search bar, and the school card with its monthly chart. |
-| `tests/` | 38 automatic checks: the model's building blocks, the known-answer test, the website's data files, the daily archive check, and the real Lahore results (where built). Run with `python -m pytest tests`. |
+| `tests/` | 42 automatic checks: the model's building blocks, the known-answer test, the website's data files, the daily archive check, and the real Lahore results (where built). Run with `python -m pytest tests`. |
 | `.github/workflows/tests.yml` | Runs the automatic tests on GitHub whenever the model code or tests change. |
 | `docs/MODEL.md` | How the model works, in plain English. |
 | `docs/BUILD_GUIDE.md` | How to build the whole project again from scratch, step by step. |
@@ -681,8 +721,8 @@ How to rebuild everything is in the main [README](../README.md).
 
 ## 10. What's next
 
-1. **Keep the station archive growing.** It's running on this PC. Have the PC on from about 13:15 to 14:20 when possible (problem 57). GitHub's daily check emails when a midday is missed (problem 39).
-2. **Translate to µg/m³** once the archive has a few weeks: pull the satellite for the same weeks and fit the link (section 3, step 7). Then repeat the station check with weeks of data. After that, the "compare against" switch can count schools too (problem 42).
+1. **Keep the station archive growing.** It's running on this PC. Have the PC on and awake from about 13:15 to 14:20 when possible (problem 57). Standby with the screen off counts as asleep: the job doesn't run (20 December). GitHub's daily check emails when a midday is missed (problem 39).
+2. **Translate to µg/m³** once most stations have about 10 matched days (around 3 January at the current pace; see "Is there enough data yet?" in the timeline): pull the satellite for the same days and fit the link (section 3, step 7). The standard satellite data runs about 10 days behind (problem 59). After that, the "compare against" switch can count schools too (problem 42).
 3. **Set up the code properly:** browser tests for the website (search bar, card and chart, slider, counts), and tests for the archiver. (The model's tests, the checks on the website's data files, the git repository, the separate Python environment and the live website are done.)
 4. **Optional:** morning air alerts for schools.
 5. **Launch polish:** README with a short animation of the map, and a v1.0 release.

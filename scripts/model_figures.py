@@ -194,7 +194,7 @@ def tests() -> None:
         ax.set_ylim(50, 270)
         ax.grid(color=RULE, linewidth=0.6)
         ax.set_axisbelow(True)
-    fig.text(0.012, 0.015, f"Station check is a first look only: {st['stations']} Lahore stations, about "
+    fig.text(0.012, 0.015, f"Station check is still early: {st['stations']} Lahore stations, about "
              f"{st['hours_median']} hourly readings each, from this winter (the satellite map is last winter). "
              "ρ = how well the order of the stations matches (1 = same order)." if st else "",
              fontsize=8, color=HAZE)

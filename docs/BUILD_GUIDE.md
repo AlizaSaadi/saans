@@ -573,12 +573,18 @@ What it showed:
 ### Step 28. Check against the ground stations
 
 The stations are the only street-level truth. Read the archive (`archive/stations/`), average each station, and compare **rankings** (ρ), since the units differ:
-- **Street map ρ = 0.70; satellite alone ρ = 0.20** (11 Lahore stations, 9–14 hourly readings each, in the current results). The first run, with a few readings fewer, gave 0.73 against 0.25. With so few hours the exact number moves; that the street map ranks the stations better hasn't changed.
-- Multan Road is the clearest example: the satellite rates it low (108), the station reads the second-highest NO₂ in Lahore, and the street map moves it up (243) because the station sits on a major road.
+- **Street map ρ = 0.67; satellite alone ρ = 0.32** (11 Lahore stations, about 63 hourly readings each, 10–21 December). Earlier runs, from 9–14 readings each, gave 0.73 against 0.25 and then 0.70 against 0.20. The gap narrowed with more data, but the street map still ranks the stations better.
+- With only 11 stations, the number moves a lot: resampling the stations gives the street map anywhere from 0.19 to 0.90, and it beats the satellite in 93% of resamples. Say so whenever you quote it.
+- Multan Road is the clearest example: the satellite rates it among the lowest (108), the station reads the fourth-highest NO₂ of the 11, and the street map moves it up (243) because the station sits on a major road.
 
-**Screen broken sensors automatically** (`sensor_problem()` in `model_map.py`): leave a station out if its NO₂ is always zero, or moves by less than 0.5 µg/m³ over at least 6 hourly readings. That removes Barki Road. **Don't drop a station just because it disagrees with the model** (GT Road stays in; that would be cheating). Then check the result doesn't hinge on the odd ones: in our first look, with or without Barki Road and GT Road, all hours or midday only, the street map always ranked better (ρ 0.74–0.95 against 0.21–0.72).
+**Screen broken sensors automatically, a stretch at a time** (`screen()` and `sensor_problem()` in `model_map.py`):
+- Leave out any reading that is part of a **stuck stretch**: 6 or more readings in a row, over 12 hours or more, all within 0.5 µg/m³ of each other. Leave out readings of exactly 0 too. A station needs 6 readings left.
+- **Why 12 hours:** a working sensor at a clean site can be that flat for 6 hours on a quiet morning (Jhelum and Bahawalpur were), but real NO₂ rises and falls through the day.
+- **Why stretches, not the whole archive:** our first rule looked at all of a station's readings at once ("moves by less than 0.5 over at least 6 readings"). After 11 days it stopped working: one jump in Barki Road's stuck value, and one odd reading from a dead sensor in Gujrat, were enough to pass (problem 58). Judging stretch by stretch also keeps a sensor's good readings from before it broke (GT Road worked until 14 December).
+- Test the rule on the real archive before trusting it: list every station it touches, and look at the readings to see whether each one is a real fault.
+- **Don't drop a station just because it disagrees with the model** (GT Road's working readings stay in; dropping them would be cheating). Then check the result doesn't hinge on the odd ones: with all hours or midday only, without GT Road, or with the old rule, the street map always ranked better (ρ 0.60–0.82 against 0.14–0.64).
 
-This is a first look from hours of readings; repeat it once the archive has weeks.
+This is still an early check, from 11 days of readings; repeat it as the archive grows.
 
 ### Step 29. Test with a city whose answer you know (`scripts/model_known_answer.py`, about 10 seconds)
 
@@ -619,8 +625,9 @@ What it showed:
 
 ### Step 31. Add automatic tests (`tests/`, `.github/workflows/tests.yml`)
 
-38 automatic checks, run with `python -m pytest tests` (10–15 seconds):
-- **Building blocks** (`test_model_parts.py`): spreading never creates or loses NO₂; blurring a sum equals summing the blurs; the satellite sees NO₂ downwind; the fit finds a known recipe and never goes below zero; look-alike clues share credit; training leaves out edges, hills and land beyond the road map; a flat satellite with no sources gives a flat map; broken sensors are recognised.
+42 automatic checks, run with `python -m pytest tests` (10–15 seconds):
+- **Building blocks** (`test_model_parts.py`): spreading never creates or loses NO₂; blurring a sum equals summing the blurs; the satellite sees NO₂ downwind; the fit finds a known recipe and never goes below zero; look-alike clues share credit; training leaves out edges, hills and land beyond the road map; a flat satellite with no sources gives a flat map.
+- **Broken sensors** (also `test_model_parts.py`, 8 checks, each copied from something the archive really showed): a working sensor keeps every reading; a stuck sensor is left out even after one jump; a sensor that gets stuck keeps its good readings; a quiet morning isn't mistaken for a stuck sensor; flat readings count across hours the PC missed; zeros are left out; one real-looking reading doesn't rescue a dead sensor; too few readings can't be compared.
 - **Known answer** (`test_known_answer.py`): worlds A, B and C keep doing at least as well as above, with a safety margin (R² ≥ 0.95 in A, ≥ 0.85 in B, no roads painted in C); the map never goes below zero.
 - **Real Lahore results** (`test_outputs.py`, only where `outputs/model/` exists, so not on GitHub): no negative recipe numbers; the fair test beats the shortcut and the forest; totals kept; every school's estimate inside its range; the street map ranks stations better than the satellite.
 - **Website files** (`test_web.py`): pictures match their description and sit over Lahore; tier counts match the schools; the files are up to date with the model; monthly values line up, peak in winter and keep the satellite's total; the soft glow surrounds the map and fades to nothing.
@@ -628,7 +635,7 @@ What it showed:
 
 The GitHub workflow runs them on every change to `scripts/`, `jobs/`, `tests/` or the website's model files, with only four packages (`tests/requirements.txt`: numpy, scipy, rasterio, pytest).
 
-**Make sure the tests can fail.** We broke the model on purpose twice: making spreading create NO₂ out of nothing failed 6 tests, and dropping the wind shift failed 3.
+**Make sure the tests can fail.** We broke the model on purpose twice: making spreading create NO₂ out of nothing failed 6 tests, and dropping the wind shift failed 3. For the sensor rule: dropping the 12-hour condition failed 1 test, and switching the stuck check off failed 5.
 
 ---
 
@@ -880,7 +887,7 @@ python scripts\model_known_answer.py  # ~10 seconds: the made-up city test
 python scripts\ee_monthly.py          # ~15 seconds: monthly satellite NO2 + wind -> data/ee/
 python scripts\model_monthly.py       # ~11 seconds: the model month by month -> outputs/model/monthly.json
 python scripts\web_export.py          # seconds: the website's files -> space/static/data/model/
-python -m pytest tests                # 10-15 seconds: 38 automatic checks
+python -m pytest tests                # 10-15 seconds: 42 automatic checks
 
 # Part 6: look at the website locally
 python -m http.server 8080 --directory space/static     # then open http://localhost:8080
@@ -919,7 +926,7 @@ git push origin main
 | `jobs/run_archiver.py` | Runs the archiver on the PC and pushes the readings |
 | `jobs/check_archive.py` | The daily "were the midday readings saved?" check |
 | `jobs/phone_setup.sh` | Not in use: setup for a spare Android phone |
-| `tests/` | 38 automatic checks |
+| `tests/` | 42 automatic checks |
 | `.github/workflows/pages.yml` | Publishes the website |
 | `.github/workflows/tests.yml` | Runs the tests |
 | `.github/workflows/archive-check.yml` | The daily archive check |
