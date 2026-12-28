@@ -1,0 +1,3 @@
+station_id,station_name,district,city,latitude,longitude,timestamp,aqi,aqi_category,major_pollutant,pm25,pm10,no2,so2,co,o3,temperature,humidity,wind_speed,wind_direction,pollutant_flags,qa_removed,fetched_utc
+19,Multan Road,Lahore,Lahore,31.46379729,74.22594175,2026-12-28T07:00:00.000000Z,179,Unhealthy for sensitive group,PM25,118.33,253.76,26.00,23.86,0.48,14.14,9.73,85.13,0.37,319.98,,,2026-12-28T07:47:06+00:00
+23,Punjab University,Lahore,Lahore,31.47965946,74.26608654,2026-12-28T07:00:00.000000Z,190,Unhealthy for sensitive group,PM25,134.00,300.64,21.39,13.74,0.67,17.19,20.55,0.00,1.42,288.17,,,2026-12-28T07:47:06+00:00
