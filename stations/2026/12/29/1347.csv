@@ -1,0 +1,2 @@
+station_id,station_name,district,city,latitude,longitude,timestamp,aqi,aqi_category,major_pollutant,pm25,pm10,no2,so2,co,o3,temperature,humidity,wind_speed,wind_direction,pollutant_flags,qa_removed,fetched_utc
+172,Wazirabad,Wazirabad,Wazirabad,32.44199381,74.11807969,2026-12-29T13:00:00.000000Z,,,,,,57.79,7.16,2.48,8.39,8.96,86.16,0.43,255.11,,,2026-12-29T13:47:06+00:00
