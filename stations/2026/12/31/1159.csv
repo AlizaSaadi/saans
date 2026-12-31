@@ -1,0 +1,4 @@
+station_id,station_name,district,city,latitude,longitude,timestamp,aqi,aqi_category,major_pollutant,pm25,pm10,no2,so2,co,o3,temperature,humidity,wind_speed,wind_direction,pollutant_flags,qa_removed,fetched_utc
+37,DC Office Khanewal,Khanewal,Khanewal,30.30000000,71.93330000,2026-12-31T11:00:00.000000Z,151,Unhealthy for sensitive group,PM25,75.33,176.67,35.56,1.22,0.90,7.79,19.28,31.25,,0.00,,,2026-12-31T11:59:43+00:00
+38,DC Office Muzaffargarh,Muzaffargarh,Muzaffargarh,30.07030000,71.19330000,2026-12-31T11:00:00.000000Z,127,Moderate,PM25,56.50,146.40,13.96,13.26,0.00,29.19,20.03,25.01,0.99,134.14,,,2026-12-31T11:59:43+00:00
+182,Chiniot,Chiniot,Chiniot,31.71670000,72.98330000,2026-12-31T11:00:00.000000Z,,,,,,,13.42,,,17.63,41.50,3.10,254.00,,"[""pm25"",""pm10"",""no2"",""o3"",""co"",""no"",""nox""]",2026-12-31T11:59:43+00:00
