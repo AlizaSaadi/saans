@@ -1,0 +1,4 @@
+station_id,station_name,district,city,latitude,longitude,timestamp,aqi,aqi_category,major_pollutant,pm25,pm10,no2,so2,co,o3,temperature,humidity,wind_speed,wind_direction,pollutant_flags,qa_removed,fetched_utc
+172,Wazirabad,Wazirabad,Wazirabad,32.44199381,74.11807969,2027-01-02T12:00:00.000000Z,,,,,,31.37,13.79,2.66,10.33,14.16,73.88,0.59,85.23,,,2027-01-02T12:47:10+00:00
+181,Bhakkar,Bhakkar,Bhakkar,31.61670000,71.08330000,2027-01-02T12:00:00.000000Z,,,,,,78.66,32.17,2.11,43.81,16.32,38.24,0.17,39.23,,"[""pm25"",""pm10""]",2027-01-02T12:47:10+00:00
+186,Murree,Murree,Murree,33.91422220,73.40375000,2027-01-02T12:00:00.000000Z,,,,,,5.36,6.56,0.21,30.23,1.29,85.92,3.00,122.36,,"[""pm25"",""pm10""]",2027-01-02T12:47:10+00:00
